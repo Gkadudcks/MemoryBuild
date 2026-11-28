@@ -92,3 +92,4 @@ ValidationResult MapValidator.Validate(GridMap testMap, bool parallel = true);  
 | 11-28 | 검사 ②는 습관 없는 AI로 돌린다 (플레이테스트 후 재검토) |
 | 11-28 | 방 추정(기둥 + 2×2), 드문 선택(< 1/k), 같은 거리 길 고르기 순서, 한도값은 05·04 문서대로 |
 | 11-28 | 테스트는 Unity Test Runner + `dotnet test` 둘 다 (07 문서) |
+| 11-28 | PERF-02(주행 0.3초)는 검사를 통과한 맵에서 잰다. 게임에서 AI는 검사 통과 맵에서만 달린다. 떨어진 맵 주행 시간은 참고로만 남긴다 |
