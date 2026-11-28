@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Unity 밖에서 Core를 빌드한다. Unity 기본(.NET Standard 2.1, C# 9)과 같은 조건으로 호환성을 확인한다. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>TeachAI.Core</RootNamespace>
+    <AssemblyName>TeachAI.Core</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../../Assets/Scripts/AI/Core/**/*.cs" />
+  </ItemGroup>
+
+</Project>

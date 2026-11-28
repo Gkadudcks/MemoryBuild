@@ -21,7 +21,7 @@
 | 1 | asmdef 2개, 빈 테스트 1개가 Test Runner에서 돌아감 | — | — |
 | 2 | 격자·파서·좌표 변환 | MAP-01~09 | `World.cs` (포탈 제거) |
 | 3 | 진짜 규칙 | RULE-01~22 | `State.cs`, `Physics.cs` (포탈·`HasFragment` 제거) |
-| 4 | 계획기 + 걸음 수 | STEP-01~06 | `Planner.cs`, `MaxTurnsFor` |
+| 4 | 계획기 + 걸음 수 | PLAN-01~06, STEP-01~06 | `Planner.cs`, `MaxTurnsFor` |
 | 5 | 시범 기록 | DEMO-01~07 | `Demonstration.cs` |
 | 6 | 학습 (레버·문·가시·일방통행·조건) | LEARN-01~06, 14, 16 | `Learner.cs`, `Knowledge.cs` |
 | 7 | 학습 (레이저 꺾음, 피함 새 규칙) | LEARN-07~13, 15 | 새로 작성 |

@@ -19,6 +19,8 @@
 ExportedObj/
 .consulo/
 *.csproj
+# Unity 없이 AI 코어를 테스트하는 dotnet 프로젝트는 커밋 (Tools/TeachAI/README.md)
+!/Tools/**/*.csproj
 *.unityproj
 *.sln
 *.suo

@@ -63,11 +63,11 @@ public struct ObjectPlacement
 | MAP-01 | 문자 맵 `"#####","#S.E#","#####"` | `Parse` | 5×3, Start (1,1), Exit (3,1), (2,1) 바닥 |
 | MAP-02 | 길이가 다른 줄 / 모르는 기호 / S·E 없음 / 조각 4개 | `Parse` | 각각 `ArgumentException` |
 | MAP-03 | 포탈 기호 `1` | `Parse` | `ArgumentException` (포탈 제외) |
-| MAP-04 | 3×2 바닥-위 격자, (0,0)만 바닥 | `FromBottomUp` | GridMap (0,1)이 바닥, (0,0)은 벽 (Y 뒤집기) |
+| MAP-04 | 3×2 바닥-위 격자, 아랫줄 (0,0)(1,0)만 바닥 | `FromBottomUp` | GridMap 아랫줄 (0,1)(1,1)이 바닥·출구, 윗줄은 벽 (Y 뒤집기) |
 | MAP-05 | 바닥-위 시작 (1,0), 출구 (2,1), 높이 2 | `FromBottomUp` | Start (1,1), Exit (2,0) |
 | MAP-06 | 이웃한 두 바닥 칸 사이 경계가 닫혀 있음 (`isOpen` false) | `FromBottomUp` | 오류 "얇은 벽" + 위치 |
 | MAP-07 | `ObjectPlacement` 일방통행 Param=North, 바닥-위 (1,0) | `FromBottomUp` | 해당 칸 `OneWay`, Param = `Dir.Up` |
-| MAP-08 | 오브젝트가 벽 칸 / 맵 밖 / 시작·출구 칸에 있음 | `FromBottomUp` | 각각 오류 |
+| MAP-08 | 오브젝트가 벽 칸 / 맵 밖 / 시작·출구 칸에 있음 / 한 칸에 두 개 / 시작·출구가 바닥이 아님 | `FromBottomUp` | 각각 오류 |
 | MAP-09 | 256칸 너비 | `new GridMap` | `ArgumentException` |
 | STEP-01 | `"#####","#S.E#","#####"` | `BaseTurns` | 2 |
 | STEP-02 | 가운데가 닫힌 문 `#S.A.E#` (레버 없음) | `BaseTurns` | 4 (오브젝트는 바닥 취급) |
