@@ -1,0 +1,70 @@
+# Unity 자동 생성 폴더 (커밋하지 않음)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# 에셋의 .meta 파일은 반드시 커밋
+!/[Aa]ssets/**/*.meta
+
+# IDE / 에디터가 자동 생성하는 파일
+.vs/
+.idea/
+.gradle/
+ExportedObj/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# 빌드 결과물 / 기타
+sysinfo.txt
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+
+# Addressables 빌드 캐시
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Unity 크래시 복구 씬
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+
+# VS Code
+.vscode/
+
+# 기타
+*.log
+/[Aa]ssets/[Ss]treamingAssets/aa*
+.utmp/
+
+# 외부 에셋 (라이선스상 재배포 불가 — 저장소에 올리지 않음)
+/[Aa]ssets/[Aa]rt/dark_dungeon_v1.0/
+/[Aa]ssets/[Aa]rt/dark_dungeon_v1.0.meta
