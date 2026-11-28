@@ -79,7 +79,7 @@ namespace TeachAI.Core
         {
             if (cur.Fragments == map.AllFragmentsMask)
             {
-                var toExit = Planner.Find(cur, step, s => s.Pos == map.Exit);
+                var toExit = Planner.Find(map, cur, step, s => s.Pos == map.Exit);
                 if (toExit != null) return toExit;
             }
 
@@ -88,11 +88,11 @@ namespace TeachAI.Core
                 if (view.Seen(map.Fragments[i]) && (cur.Fragments & (1 << i)) == 0) fragments.Add(map.Fragments[i]);
             if (fragments.Count > 0)
             {
-                var toFragment = Planner.Find(cur, step, s => fragments.Contains(s.Pos));
+                var toFragment = Planner.Find(map, cur, step, s => fragments.Contains(s.Pos));
                 if (toFragment != null) return toFragment;
             }
 
-            return Planner.Find(cur, step, s => !view.Seen(s.Pos));
+            return Planner.Find(map, cur, step, s => !view.Seen(s.Pos));
         }
     }
 }

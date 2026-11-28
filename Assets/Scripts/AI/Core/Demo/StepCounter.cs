@@ -18,7 +18,7 @@ namespace TeachAI.Core
         {
             if (map == null) throw new ArgumentNullException(nameof(map));
             var wallsOnly = WallsOnly(map);
-            var plan = Planner.Find(GameState.Initial(wallsOnly),
+            var plan = Planner.Find(wallsOnly, GameState.Initial(wallsOnly),
                 (GameState s, Dir d, out GameState n) => TrueRules.Step(wallsOnly, s, d, out n),
                 s => s.Pos == wallsOnly.Exit);
             return plan == null ? -1 : plan.Count;

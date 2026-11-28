@@ -7,7 +7,7 @@
 - 이 검사는 "AI 엔진이 돌 수 있는 맵인가(⓪)", "풀 수 있는가(①)", "빠뜨리면 실패하는가(②)"만 본다.
 
 ```csharp
-ValidationResult MapValidator.Validate(GridMap testMap);
+ValidationResult MapValidator.Validate(GridMap testMap, bool parallel = true);   // WebGL 등은 parallel: false
 
 class ValidationResult
 {
@@ -70,3 +70,4 @@ class ValidationResult
 | VAL-11 | ⓪에서 실패한 맵 | ①② 결과 없음 (비싼 검사 안 함) |
 | VAL-12 | 같은 맵 두 번 검사 | 같은 결과 (결정적) |
 | VAL-13 | 조각이 곁가지 통로 끝에 있음 | ⓪ 통과 (배치 정책은 검사하지 않음) |
+| VAL-14 | 같은 맵을 병렬·순차로 검사 | 오류 코드·종류·위치·메시지·순서·`SolveTurns` 모두 같음 |

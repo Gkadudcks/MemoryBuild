@@ -32,7 +32,7 @@ namespace TeachAI.Core
             next = new GameState(c, t, frags, levers);
 
             if (tile.Type == CellType.Spike && Motion.SpikeUp(t)) return Outcome.Died;
-            if (Motion.InAnyBeam(p => map[p], map.Lasers, c, t)) return Outcome.Died;
+            if (map.IsLit(c, t)) return Outcome.Died;
             return Outcome.Moved;
         }
 

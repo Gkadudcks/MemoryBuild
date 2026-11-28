@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace TeachAI.Core
 {
@@ -16,7 +17,11 @@ namespace TeachAI.Core
         public const int MaxLevers = 3;
         public const int MaxPair = 2;
 
-        public static ValidationResult Validate(GridMap testMap)
+        /// <param name="parallel">
+        /// ①의 갇힘 검사·정답 AI 주행, ②의 종류별 AI 주행을 동시에 돌린다. 결과는 순차와 같다.
+        /// 스레드를 못 쓰는 플랫폼(WebGL 등)에서는 false.
+        /// </param>
+        public static ValidationResult Validate(GridMap testMap, bool parallel = true)
         {
             if (testMap == null) throw new ArgumentNullException(nameof(testMap));
 
@@ -30,11 +35,17 @@ namespace TeachAI.Core
                 return new ValidationResult(errors, -1);
             }
 
-            errors.AddRange(CheckReturnable(testMap));
+            errors.AddRange(CheckReturnable(testMap, parallel));
             if (errors.Count > 0) return new ValidationResult(errors, solveTurns);
 
-            errors.AddRange(CheckLuckyPass(testMap));
+            errors.AddRange(CheckLuckyPass(testMap, parallel));
             return new ValidationResult(errors, solveTurns);
+        }
+
+        private static void RunAll(bool parallel, Action[] actions)
+        {
+            if (parallel) Parallel.Invoke(actions);
+            else foreach (var a in actions) a();
         }
 
         // ── ⓪ ──
@@ -73,36 +84,46 @@ namespace TeachAI.Core
 
         private static int SolveTurns(GridMap map)
         {
-            var plan = Planner.Find(GameState.Initial(map), (GameState s, Dir d, out GameState n) => TrueRules.Step(map, s, d, out n),
+            var plan = Planner.Find(map, GameState.Initial(map), (GameState s, Dir d, out GameState n) => TrueRules.Step(map, s, d, out n),
                 s => TrueRules.Finished(map, s));
             return plan == null ? -1 : plan.Count;
         }
 
-        private static IEnumerable<ValidationError> CheckReturnable(GridMap map)
+        private static List<ValidationError> CheckReturnable(GridMap map, bool parallel)
         {
-            var trap = TrapFinder.Find(map);
-            if (trap.HasValue)
-                yield return new ValidationError(ValidationCode.TrapState,
-                    "여기에 들어가면 출구로 갈 수 없게 됩니다: " + trap.Value, trap.Value.Pos);
+            GameState? trap = null;
+            RunResult truthRun = null;
+            RunAll(parallel, new Action[]
+            {
+                () => trap = TrapFinder.Find(map),
+                () => truthRun = Agent.Run(map, KnowledgeBook.Truth()),
+            });
 
-            var truthRun = Agent.Run(map, KnowledgeBook.Truth());
+            var errors = new List<ValidationError>();
+            if (trap.HasValue)
+                errors.Add(new ValidationError(ValidationCode.TrapState,
+                    "여기에 들어가면 출구로 갈 수 없게 됩니다: " + trap.Value, trap.Value.Pos));
             if (!truthRun.Success)
-                yield return new ValidationError(ValidationCode.TruthAgentFails,
-                    "정답 사전을 가진 AI가 실패했습니다: " + truthRun.Message, truthRun.FailPos);
+                errors.Add(new ValidationError(ValidationCode.TruthAgentFails,
+                    "정답 사전을 가진 AI가 실패했습니다: " + truthRun.Message, truthRun.FailPos));
+            return errors;
         }
 
         // ── ② ──
 
-        private static IEnumerable<ValidationError> CheckLuckyPass(GridMap map)
+        private static List<ValidationError> CheckLuckyPass(GridMap map, bool parallel)
         {
             var truth = KnowledgeBook.Truth();
-            foreach (var t in CellTypes.Learnable)
-            {
-                if (Cells(map, t).Count == 0) continue;
-                if (Agent.Run(map, truth.WithUnknown(t)).Success)
-                    yield return new ValidationError(ValidationCode.LuckyPass,
-                        CellTypes.Name(t) + "을(를) 몰라도 통과합니다 (운 좋게 통과).", null, t);
-            }
+            var kinds = CellTypes.Learnable.Where(t => Cells(map, t).Count > 0).ToArray();
+            var passed = new bool[kinds.Length];
+            RunAll(parallel, kinds.Select((t, i) => (Action)(() => passed[i] = Agent.Run(map, truth.WithUnknown(t)).Success)).ToArray());
+
+            var errors = new List<ValidationError>();
+            for (int i = 0; i < kinds.Length; i++)
+                if (passed[i])
+                    errors.Add(new ValidationError(ValidationCode.LuckyPass,
+                        CellTypes.Name(kinds[i]) + "을(를) 몰라도 통과합니다 (운 좋게 통과).", null, kinds[i]));
+            return errors;
         }
     }
 }

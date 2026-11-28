@@ -60,6 +60,20 @@ namespace TeachAI.Core
             }
         }
 
+        private BeamTable beams;
+        private int beamsSeenCount = -1;
+
+        /// <summary>시각 t 에 칸 p 가 아는 레이저의 빛줄기 안인지 (안 본 칸은 바닥으로 보고 계산). 본 칸이 늘면 다시 계산한다.</summary>
+        public bool IsLit(Pos p, int t)
+        {
+            if (beams == null || beamsSeenCount != SeenCount)
+            {
+                beams = BeamTable.Build(Map.Width, Map.Height, q => this[q], knownLasers);
+                beamsSeenCount = SeenCount;
+            }
+            return beams.IsLit(p, t);
+        }
+
         private static bool InSight(Pos center, Pos p)
         {
             return Math.Abs(p.X - center.X) <= SightRadius && Math.Abs(p.Y - center.Y) <= SightRadius;

@@ -10,8 +10,19 @@ namespace TeachAI.Core
     public sealed class BeliefRules
     {
         private readonly KnowledgeBook book;
+        // 한 걸음마다 사전을 찾지 않도록 미리 읽어 둔다 (계획기가 계획 한 번에 수만 번 부른다)
+        private readonly bool leverToggles;
+        private readonly bool spikeKnown;
+        private readonly bool laserDeadly;
 
-        public BeliefRules(KnowledgeBook book) { this.book = book ?? throw new ArgumentNullException(nameof(book)); }
+        public BeliefRules(KnowledgeBook book)
+        {
+            this.book = book ?? throw new ArgumentNullException(nameof(book));
+            leverToggles = book.Get(CellType.Lever).Toggles;
+            spikeKnown = book.Get(CellType.Spike).Known;
+            var laser = book.Get(CellType.Laser);
+            laserDeadly = laser.Known && laser.Deadly;
+        }
 
         public Outcome Step(MapView view, GameState s, Dir d, out GameState next)
         {
@@ -26,7 +37,7 @@ namespace TeachAI.Core
                 int i = view.Map.FragmentIndex(c); // 기본 지식
                 if (i >= 0) frags |= 1 << i;
             }
-            if (tile.Type == CellType.Lever && book.Get(CellType.Lever).Toggles) levers ^= 1 << tile.Param;
+            if (tile.Type == CellType.Lever && leverToggles) levers ^= 1 << tile.Param;
 
             int t = (s.T + 1) % GameState.Cycle;
             next = new GameState(c, t, frags, levers);
@@ -59,9 +70,8 @@ namespace TeachAI.Core
         /// <summary>아는 위험만 피한다.</summary>
         private bool IsDeadly(MapView view, Tile tile, Pos c, int t)
         {
-            if (tile.Type == CellType.Spike && book.Get(CellType.Spike).Known && Motion.SpikeUp(t)) return true;
-            var laser = book.Get(CellType.Laser);
-            return laser.Known && laser.Deadly && Motion.InAnyBeam(p => view[p], view.KnownLasers, c, t);
+            if (tile.Type == CellType.Spike && spikeKnown && Motion.SpikeUp(t)) return true;
+            return laserDeadly && view.IsLit(c, t);
         }
     }
 }

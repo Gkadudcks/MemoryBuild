@@ -44,7 +44,7 @@ namespace TeachAI.Core
         private static int DistanceToExit(GridMap map, GameState from, Dictionary<ulong, int> cache)
         {
             if (cache.TryGetValue(from.Key, out var known)) return known;
-            var plan = Planner.Find(from, (GameState s, Dir d, out GameState n) => TrueRules.Step(map, s, d, out n),
+            var plan = Planner.Find(map, from, (GameState s, Dir d, out GameState n) => TrueRules.Step(map, s, d, out n),
                 s => TrueRules.Finished(map, s));
             int result = plan == null ? -1 : plan.Count;
             cache[from.Key] = result;

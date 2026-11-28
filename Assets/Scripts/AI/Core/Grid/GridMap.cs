@@ -35,7 +35,23 @@ namespace TeachAI.Core
         public Tile this[Pos p]
         {
             get { return InBounds(p) ? tiles[p.X, p.Y] : new Tile(CellType.Wall); }
-            set { tiles[p.X, p.Y] = value; }
+            set { tiles[p.X, p.Y] = value; beams = null; }
+        }
+
+        private BeamTable beams;
+        private int beamsLaserCount;
+
+        /// <summary>시각 t 에 칸 p 가 어떤 레이저의 빛줄기 안인지. 미리 계산한 표를 쓰고, 칸·레이저 목록이 바뀌면 다시 계산한다.</summary>
+        public bool IsLit(Pos p, int t)
+        {
+            var table = beams;
+            if (table == null || beamsLaserCount != Lasers.Count)
+            {
+                table = BeamTable.Build(Width, Height, q => this[q], Lasers);
+                beamsLaserCount = Lasers.Count;
+                beams = table;
+            }
+            return table.IsLit(p, t);
         }
 
         public int AllFragmentsMask { get { return (1 << Fragments.Count) - 1; } }

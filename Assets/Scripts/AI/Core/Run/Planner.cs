@@ -14,6 +14,21 @@ namespace TeachAI.Core
 
         public delegate Outcome StepFn(GameState s, Dir d, out GameState next);
 
+        /// <summary>
+        /// 맵 크기를 알 때 쓰는 빠른 탐색 (방문 기록을 배열에). 결과는 기준 구현과 같다.
+        /// 조각 4개 이상이거나 레버 짝 번호가 0~2 밖이면 기준 구현으로 돌아간다.
+        /// </summary>
+        public static List<Dir> Find(GridMap map, GameState start, StepFn step, Func<GameState, bool> isGoal, int maxStates = DefaultMaxStates)
+        {
+            if (map == null) throw new ArgumentNullException(nameof(map));
+            if (step == null) throw new ArgumentNullException(nameof(step));
+            if (isGoal == null) throw new ArgumentNullException(nameof(isGoal));
+            return DensePlanner.Fits(map, start)
+                ? DensePlanner.Find(map, start, step, isGoal, maxStates)
+                : Find(start, step, isGoal, maxStates);
+        }
+
+        /// <summary>기준 구현 (방문 기록을 사전에). 맵 크기를 모를 때나 빠른 탐색에 안 맞는 맵에 쓴다.</summary>
         /// <returns>이동 순서. 시작이 목표면 빈 목록, 길이 없거나 상태 수 한도를 넘으면 null.</returns>
         public static List<Dir> Find(GameState start, StepFn step, Func<GameState, bool> isGoal, int maxStates = DefaultMaxStates)
         {

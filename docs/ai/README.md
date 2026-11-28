@@ -64,7 +64,7 @@ Recorder new Recorder(GridMap userMap)                       // 시범 기록 (A
 LearnedModel Learner.Learn(Demonstration demo);              // 오브젝트 사전 + 이동 습관
 RunResult    Agent.Run(GridMap testMap, LearnedModel model);  // 시험 주행
 Diagnosis    Diagnoser.Diagnose(GridMap testMap, LearnedModel model);
-ValidationResult MapValidator.Validate(GridMap testMap);
+ValidationResult MapValidator.Validate(GridMap testMap, bool parallel = true);   // WebGL 등은 parallel: false
 ```
 
 ## 친구에게 맡기는 것 (친구 결정을 따르고 Bridge에서 맞춤)

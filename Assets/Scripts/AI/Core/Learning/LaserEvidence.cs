@@ -22,7 +22,7 @@ namespace TeachAI.Core
 
                 var ahead = st.Before.Pos.Step(prev.Move);
                 int nextT = (st.Before.T + 1) % GameState.Cycle;
-                if (Motion.InAnyBeam(p => map[p], map.Lasers, ahead, nextT)) return true;
+                if (map.IsLit(ahead, nextT)) return true;
             }
             return false;
         }
