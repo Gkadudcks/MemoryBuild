@@ -37,6 +37,12 @@ namespace TeachAI.Core
             }
         }
 
+        /// <summary>시범에서 오브젝트 사전과 이동 습관을 함께 배운다.</summary>
+        public static LearnedModel Learn(Demonstration demo)
+        {
+            return new LearnedModel(LearnKnowledge(demo), HabitRecorder.Record(demo));
+        }
+
         public static KnowledgeBook LearnKnowledge(Demonstration demo)
         {
             if (demo == null) throw new ArgumentNullException(nameof(demo));
