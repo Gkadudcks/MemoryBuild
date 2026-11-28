@@ -44,17 +44,23 @@ namespace TeachAI.Simulator
             var test = GridMap.Parse(sc.Test);
             RequireSameWalls(sc, user, test);
 
-            var demo = Teach(user, sc.Teach);
+            Demonstration demo;
+            try { demo = Teach(user, sc.Teach); }
+            catch (InvalidOperationException e) { throw new InvalidOperationException(sc.Title + ": " + e.Message, e); }
             var model = Learner.Learn(demo);
             var book = model.Knowledge;
             var run = Agent.Run(test, model);
             var truthRun = Agent.Run(test, new LearnedModel(KnowledgeBook.Truth(), model.Habits));
+            var plainRun = Agent.Run(test, new LearnedModel(book, HabitProfile.Empty));
             var diag = run.Success ? null : Diagnoser.Diagnose(test, model);
             var validation = MapValidator.Validate(test);
 
             bool ok = run.Success == sc.ExpectSuccess && truthRun.Success &&
                       (sc.ExpectCulprits == null || (diag != null && new HashSet<CellType>(diag.Culprits).SetEquals(sc.ExpectCulprits)));
-            string line = run + (diag != null ? " | 원인 " + string.Join(",", diag.Culprits) : "") +
+            var truthBook = KnowledgeBook.Truth();
+            string wrong = string.Join(",", CellTypes.Learnable.Where(t => !book.Get(t).Equals(truthBook.Get(t))));
+            string line = run + " | 틀린 사전 [" + wrong + "]" + (diag != null ? " | 원인 " + string.Join(",", diag.Culprits) : "") +
+                          " | 습관 없이 " + plainRun.Turns + "턴, 같은 길 " + plainRun.Trail.SequenceEqual(run.Trail) +
                           " | 검사 " + (validation.IsValid ? "통과" : string.Join(",", validation.Errors.Select(e => e.Code + (e.Kind.HasValue ? "(" + e.Kind + ")" : ""))));
 
             var truth = KnowledgeBook.Truth();
@@ -73,6 +79,9 @@ namespace TeachAI.Simulator
                 }).ToArray(),
                 run = RunJson(test, run),
                 truthRun = RunJson(test, truthRun),
+                plainRun = RunJson(test, plainRun),
+                sameAsPlain = plainRun.Trail.SequenceEqual(run.Trail),
+                habits = HabitJson(model.Habits),
                 diag = diag == null ? null : new { lines = diag.Lines, culprits = diag.Culprits.Select(CellTypes.Name).ToArray(), multiple = diag.MultipleWrong },
                 validation = new
                 {
@@ -91,7 +100,7 @@ namespace TeachAI.Simulator
             {
                 foreach (var d in Moves(user, rec.State, token))
                     if (rec.Apply(d) != Outcome.Moved)
-                        throw new InvalidOperationException("시범 동작 '" + token + "' 에서 막히거나 죽었습니다: " + rec.State);
+                        throw new InvalidOperationException("시범 동작 '" + token + "' 에서 막히거나 죽었습니다: " + rec.State + " (사유 " + rec.FailReason + ", " + rec.TurnsUsed + "/" + StepCounter.MaxDemoTurns(user) + "턴)");
             }
             return rec.Finish();
         }
@@ -148,6 +157,33 @@ namespace TeachAI.Simulator
                 m = f.NextMove.HasValue ? (int)f.NextMove.Value : -1,
                 n = f.NewlySeen.Select(q => Index(map, q)).ToArray(),
                 d = f.Dead,
+            }).ToArray();
+        }
+
+        // 습관 항목 이름과 값 이름 (화면용). 05-habits.md §2
+        private static readonly Dictionary<HabitItem, (string name, string[] values)> HabitText = new()
+        {
+            [HabitItem.Turn] = ("갈림 방에서 꺾는 방향", new[] { "직진", "왼쪽", "오른쪽", "되돌아감" }),
+            [HabitItem.TowardGoal] = ("출구 쪽 출구를 고름", new[] { "아니오", "예" }),
+            [HabitItem.ToDeadEnd] = ("막다른 방 쪽 출구를 고름", new[] { "아니오", "예" }),
+            [HabitItem.Item] = ("레버 쪽 출구를 고름", new[] { "아니오", "예" }),
+            [HabitItem.DeadEndEntry] = ("옆 막다른 방에 들어감", new[] { "아니오", "예" }),
+            [HabitItem.Backtrack] = ("들어온 출구로 바로 나감", new[] { "아니오", "예" }),
+            [HabitItem.Zigzag] = ("방 안에서 지그재그", new[] { "아니오", "예" }),
+            [HabitItem.HorizontalFirst] = ("방 안 첫 걸음이 가로", new[] { "아니오", "예" }),
+            [HabitItem.WallFollow] = ("벽에 붙어 다님", new[] { "아니오", "예" }),
+        };
+
+        private static object[] HabitJson(HabitProfile h)
+        {
+            return Enum.GetValues<HabitItem>().Where(i => h.Total(i) > 0).Select(i => (object)new
+            {
+                name = HabitText[i].name,
+                total = h.Total(i),
+                values = Enumerable.Range(0, HabitProfile.ValueCount(i)).Select(v => new
+                {
+                    label = HabitText[i].values[v], count = h.Count(i, v), rare = h.IsRare(i, v),
+                }).ToArray(),
             }).ToArray();
         }
 

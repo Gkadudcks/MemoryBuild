@@ -59,6 +59,14 @@
   .legend > div { display: flex; align-items: center; gap: 7px; }
   .legend canvas { width: 22px; height: 22px; flex: none; border-radius: 3px; }
   .side > .card + .card { margin-top: 12px; }
+  .hi { padding: 5px 0; border-top: 1px solid var(--line); }
+  .hi:first-child { border-top: none; }
+  .hn { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .hv { display: grid; grid-template-columns: 60px 1fr 64px; gap: 6px; align-items: center; font-size: 12px; }
+  .hb { height: 7px; background: #eef0f3; border-radius: 4px; overflow: hidden; }
+  .hb i { display: block; height: 100%; background: var(--accent); }
+  .hc { color: var(--muted); }
+  .hc em { font-style: normal; color: var(--warn); font-weight: 600; }
   @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -79,6 +87,7 @@
       <button class="tab" data-mode="demo">① 시범 · 사용자 맵</button>
       <button class="tab" data-mode="test">② 시험 · 테스트 맵 (배운 사전)</button>
       <button class="tab" data-mode="truth">③ 정답 사전으로 시험</button>
+      <button class="tab" data-mode="plain">④ 습관 없이 시험</button>
     </div>
     <div class="stage"><canvas id="cv"></canvas></div>
     <div class="controls">
@@ -102,6 +111,7 @@
   <aside class="side">
     <div class="card"><h2>배운 사전 (시범에서 학습)</h2><table id="book"></table>
       <div class="small" style="margin-top:6px"><span class="dot" style="background:var(--ok)"></span>정답과 같음 <span class="dot" style="background:var(--bad);margin-left:10px"></span>정답과 다름</div></div>
+    <div class="card"><h2>배운 습관 (시범에서 기록)</h2><div id="habits"></div></div>
     <div class="card"><h2>진단</h2><div id="diag"></div></div>
     <div class="card"><h2>테스트 맵 검사</h2><div id="valid"></div></div>
     <div class="card"><h2>범례</h2><div class="legend" id="legend"></div></div>
@@ -167,7 +177,7 @@ const SCENARIOS = /*DATA*/null;
   }
 
   // ── 재생 데이터 ───────────────────────────────────────────────
-  const runOf = () => mode === 'test' ? runs[cur].sc.run : runs[cur].sc.truthRun;
+  const runOf = () => ({ test: runs[cur].sc.run, truth: runs[cur].sc.truthRun, plain: runs[cur].sc.plainRun })[mode];
   const frames = () => mode === 'demo' ? runs[cur].sc.demo.frames : runOf().frames;
   const mapNow = () => mode === 'demo' ? runs[cur].user : runs[cur].test;
 
@@ -182,7 +192,7 @@ const SCENARIOS = /*DATA*/null;
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     $('slider').max = frames().length - 1;
     frame = 0;
-    renderBook(); renderDiag(); renderValid(); renderResult();
+    renderBook(); renderHabits(); renderDiag(); renderValid(); renderResult();
     sizeCanvas(); draw();
   }
 
@@ -194,6 +204,19 @@ const SCENARIOS = /*DATA*/null;
       return '<tr><td class="k"><span class="dot" style="background:' + (same ? 'var(--ok)' : 'var(--bad)') + '"></span>' + esc(b.name) + '</td><td>' +
         esc(truth ? b.truth : b.text) + (!same ? '<div class="small">실제: ' + esc(b.truth) + '</div>' : '') + '</td></tr>';
     }).join('');
+  }
+  function renderHabits() {
+    const hs = runs[cur].sc.habits, el = $('habits');
+    if (!hs.length) { el.innerHTML = '<div class="small">기록된 습관이 없어요.</div>'; return; }
+    el.innerHTML = hs.map(h => {
+      const total = h.total;
+      const bars = h.values.map(v => {
+        const pct = Math.round(100 * v.count / total);
+        return '<div class="hv"><span class="hl">' + esc(v.label) + '</span><span class="hb"><i style="width:' + pct + '%"></i></span>' +
+          '<span class="hc">' + v.count + (v.rare ? ' <em>드묾</em>' : '') + '</span></div>';
+      }).join('');
+      return '<div class="hi"><div class="hn">' + esc(h.name) + ' <span class="small">(' + total + '번)</span></div>' + bars + '</div>';
+    }).join('') + '<div class="small" style="margin-top:6px">드문 선택은 시험에서 벌점 3을 받아요. 거리 차이가 벌점보다 크면 거리를 따라가요. 위험한지 판단에는 쓰지 않아요.</div>';
   }
   function renderDiag() {
     const d = runs[cur].sc.diag, el = $('diag');
@@ -212,7 +235,8 @@ const SCENARIOS = /*DATA*/null;
     if (mode === 'demo') { el.innerHTML = '<div class="msg info">사용자는 맵 전체를 봐요. 이 시범을 보고 오른쪽 사전을 배웠어요.</div>'; return; }
     const r = runOf();
     el.innerHTML = '<div class="msg ' + (r.kind === 'Success' ? 'ok' : 'bad') + '"><b>' + RESULT_KO[r.kind] + '</b> · ' + esc(r.message) + ' · ' + r.turns + '턴' +
-      (mode === 'truth' ? ' (정답 사전 = 제대로 가르쳤을 때의 기준)' : '') + '</div>';
+      (mode === 'truth' ? ' (정답 사전 = 제대로 가르쳤을 때의 기준)' : '') +
+      (mode === 'plain' ? ' (같은 사전, 습관만 뺌 — ② 탭과 ' + (runs[cur].sc.sameAsPlain ? '길이 같아요' : '길이 달라요') + ')' : '') + '</div>';
   }
 
   // ── 그리기 ────────────────────────────────────────────────────
@@ -422,7 +446,7 @@ const SCENARIOS = /*DATA*/null;
   // 주소 #s=시나리오번호&m=demo|test|truth&f=턴 으로 바로 열기 (장면 공유용)
   const hash = new URLSearchParams(location.hash.slice(1));
   cur = Math.max(0, Math.min(runs.length - 1, +(hash.get('s') || 0)));
-  if (['demo', 'test', 'truth'].includes(hash.get('m'))) mode = hash.get('m');
+  if (['demo', 'test', 'truth', 'plain'].includes(hash.get('m'))) mode = hash.get('m');
   select();
   if (hash.get('f')) { frame = +hash.get('f'); draw(); }
 })();
