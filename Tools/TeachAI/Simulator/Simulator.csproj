@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 시뮬레이터 만들기: dotnet run (project Tools/TeachAI/Simulator) 하면 Tools/TeachAI/TeachAI_시뮬레이터.html 생성 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <RootNamespace>TeachAI.Simulator</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Core/TeachAI.Core.csproj" />
+  </ItemGroup>
+
+</Project>

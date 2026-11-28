@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeachAI 시뮬레이터</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1f2328; --muted: #6b7078; --line: #e3e1da;
+    --accent: #2f6fdd; --ok: #1f8a4c; --bad: #c8372d; --warn: #b7791f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .summary { margin-left: auto; font-size: 13px; }
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr) 340px; gap: 14px; padding: 14px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+  .list .sec { font-size: 12px; color: var(--muted); margin: 12px 0 4px; font-weight: 600; }
+  .list .sec:first-child { margin-top: 0; }
+  .item { display: flex; gap: 6px; align-items: flex-start; padding: 7px 8px; border-radius: 7px; cursor: pointer; line-height: 1.35; }
+  .item:hover { background: #f1efe9; }
+  .item.sel { background: #e8effc; }
+  .badge { flex: none; font-size: 11px; padding: 1px 6px; border-radius: 9px; font-weight: 600; margin-top: 1px; }
+  .b-ok { background: #e3f3ea; color: var(--ok); }
+  .b-bad { background: #fbe6e4; color: var(--bad); }
+  .b-exp { background: #eef0f3; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tab { border: 1px solid var(--line); background: var(--panel); padding: 7px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .tab:hover { background: #f1efe9; }
+  .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .title { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+  .desc { color: var(--muted); font-size: 13px; margin-bottom: 10px; line-height: 1.5; }
+  .stage { display: flex; justify-content: center; background: #ebe8e0; border-radius: 8px; padding: 10px; }
+  canvas { display: block; max-width: 100%; }
+  .controls { display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .controls button { font: inherit; border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 10px; cursor: pointer; min-width: 36px; }
+  .controls button:hover { background: #f1efe9; }
+  .controls input[type=range] { flex: 1; min-width: 120px; }
+  .controls select { font: inherit; padding: 4px; border-radius: 6px; border: 1px solid var(--line); }
+  .status { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+  .status b { font-weight: 600; }
+  .msg { margin-top: 10px; padding: 9px 11px; border-radius: 8px; font-size: 13px; }
+  .msg.ok { background: #e3f3ea; color: #14512f; }
+  .msg.bad { background: #fbe6e4; color: #7c1f19; }
+  .msg.info { background: #eef0f3; color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  tr:first-child td { border-top: none; }
+  td.k { width: 78px; font-weight: 600; white-space: nowrap; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .small { font-size: 12px; color: var(--muted); }
+  .verr { padding: 5px 0; border-top: 1px solid var(--line); }
+  .verr:first-child { border-top: none; }
+  .verr b { color: var(--bad); }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 12px; }
+  .legend > div { display: flex; align-items: center; gap: 7px; }
+  .legend canvas { width: 22px; height: 22px; flex: none; border-radius: 3px; }
+  .side > .card + .card { margin-top: 12px; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>TeachAI 시뮬레이터</h1>
+  <span class="sub">C# 코어(Assets/Scripts/AI/Core)가 만든 기록을 재생 · 엔진은 C# 하나</span>
+  <span class="summary" id="summary"></span>
+</header>
+
+<div class="layout">
+  <nav class="card list" id="list" aria-label="시나리오"></nav>
+
+  <main class="card">
+    <div class="title" id="scTitle"></div>
+    <div class="desc" id="scDesc"></div>
+    <div class="tabs" id="tabs">
+      <button class="tab" data-mode="demo">① 시범 · 사용자 맵</button>
+      <button class="tab" data-mode="test">② 시험 · 테스트 맵 (배운 사전)</button>
+      <button class="tab" data-mode="truth">③ 정답 사전으로 시험</button>
+    </div>
+    <div class="stage"><canvas id="cv"></canvas></div>
+    <div class="controls">
+      <button id="bFirst" title="처음 (Home)">⏮</button>
+      <button id="bPrev" title="한 턴 뒤로 (←)">◀</button>
+      <button id="bPlay" title="재생/멈춤 (Space)">▶</button>
+      <button id="bNext" title="한 턴 앞으로 (→)">▶|</button>
+      <button id="bLast" title="끝 (End)">⏭</button>
+      <input type="range" id="slider" min="0" max="0" value="0" aria-label="턴">
+      <select id="speed" aria-label="재생 속도">
+        <option value="600">느리게</option>
+        <option value="280" selected>보통</option>
+        <option value="110">빠르게</option>
+        <option value="40">아주 빠르게</option>
+      </select>
+    </div>
+    <div class="status" id="status"></div>
+    <div id="result"></div>
+  </main>
+
+  <aside class="side">
+    <div class="card"><h2>배운 사전 (시범에서 학습)</h2><table id="book"></table>
+      <div class="small" style="margin-top:6px"><span class="dot" style="background:var(--ok)"></span>정답과 같음 <span class="dot" style="background:var(--bad);margin-left:10px"></span>정답과 다름</div></div>
+    <div class="card"><h2>진단</h2><div id="diag"></div></div>
+    <div class="card"><h2>테스트 맵 검사</h2><div id="valid"></div></div>
+    <div class="card"><h2>범례</h2><div class="legend" id="legend"></div></div>
+  </aside>
+</div>
+
+<script>
+const SCENARIOS = [{"section":"레버·문","title":"제대로 가르침 (레버를 켜고 문을 지남)","desc":"레버를 밟아 문을 여는 걸 보여 줬어요. 테스트 맵에서도 레버를 찾아 켜고 지나가요.","ok":true,"expect":{"success":true,"culprits":null},"user":{"rows":["###########","#S..#.....#","#...A.....#","#.a.#....E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*...*#","#...A.....#","#.a.#..*.E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"demo":{"turns":12,"maxTurns":36,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":35,"t":3,"f":0,"l":1,"m":0,"n":[],"d":false},{"p":24,"t":4,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":25,"t":5,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":26,"t":6,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":27,"t":7,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":28,"t":8,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":29,"t":9,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":30,"t":10,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":31,"t":11,"f":0,"l":1,"m":2,"n":[],"d":false},{"p":42,"t":0,"f":0,"l":1,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"밟으면 짝 문이 바뀜","truth":"밟으면 짝 문이 바뀜","same":true},{"name":"문","text":"열린 문은 지나감","truth":"열린 문은 지나감","same":true},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"모름 (바닥처럼 다룸)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"모름 (바닥처럼 다룸)","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":18,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":2,"n":[44,45,46,47,48],"d":false},{"p":35,"t":3,"f":0,"l":1,"m":0,"n":[],"d":false},{"p":24,"t":4,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":25,"t":5,"f":0,"l":1,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":6,"f":0,"l":1,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":7,"f":0,"l":1,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":8,"f":1,"l":1,"m":1,"n":[],"d":false},{"p":17,"t":9,"f":1,"l":1,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":10,"f":1,"l":1,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":11,"f":1,"l":1,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":0,"f":3,"l":1,"m":2,"n":[],"d":false},{"p":31,"t":1,"f":3,"l":1,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":2,"f":3,"l":1,"m":2,"n":[],"d":false},{"p":41,"t":3,"f":3,"l":1,"m":3,"n":[],"d":false},{"p":40,"t":4,"f":7,"l":1,"m":1,"n":[],"d":false},{"p":41,"t":5,"f":7,"l":1,"m":1,"n":[],"d":false},{"p":42,"t":6,"f":7,"l":1,"m":-1,"n":[],"d":false}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":18,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":2,"n":[44,45,46,47,48],"d":false},{"p":35,"t":3,"f":0,"l":1,"m":0,"n":[],"d":false},{"p":24,"t":4,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":25,"t":5,"f":0,"l":1,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":6,"f":0,"l":1,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":7,"f":0,"l":1,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":8,"f":1,"l":1,"m":1,"n":[],"d":false},{"p":17,"t":9,"f":1,"l":1,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":10,"f":1,"l":1,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":11,"f":1,"l":1,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":0,"f":3,"l":1,"m":2,"n":[],"d":false},{"p":31,"t":1,"f":3,"l":1,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":2,"f":3,"l":1,"m":2,"n":[],"d":false},{"p":41,"t":3,"f":3,"l":1,"m":3,"n":[],"d":false},{"p":40,"t":4,"f":7,"l":1,"m":1,"n":[],"d":false},{"p":41,"t":5,"f":7,"l":1,"m":1,"n":[],"d":false},{"p":42,"t":6,"f":7,"l":1,"m":-1,"n":[],"d":false}]},"diag":null,"validation":{"valid":true,"solveTurns":18,"errors":[]}},{"section":"레버·문","title":"문 없이 레버만 보여 줌","desc":"사용자 맵에 문을 안 놓았어요. 레버는 밟았지만 \"짝 문이 바뀐다\"는 건 못 배웠고, 문은 모름(바닥)이라 그냥 걸어가다 막혀요.","ok":true,"expect":{"success":false,"culprits":["레버","문"]},"user":{"rows":["###########","#S..#.....#","#.........#","#.a.#....E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*...*#","#...A.....#","#.a.#..*.E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"demo":{"turns":12,"maxTurns":28,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":35,"t":3,"f":0,"l":1,"m":0,"n":[],"d":false},{"p":24,"t":4,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":25,"t":5,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":26,"t":6,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":27,"t":7,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":28,"t":8,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":29,"t":9,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":30,"t":10,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":31,"t":11,"f":0,"l":1,"m":2,"n":[],"d":false},{"p":42,"t":0,"f":0,"l":1,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"밟아도 아무 일 없음","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"모름 (바닥처럼 다룸)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"모름 (바닥처럼 다룸)","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Blocked","stuck":"None","message":"문에 막혔어요 (4,2)","turns":3,"failPos":26,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":1,"n":[44,45,46,47,48],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":-1,"n":[5,16,27,38,49],"d":false}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":18,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":2,"n":[44,45,46,47,48],"d":false},{"p":35,"t":3,"f":0,"l":1,"m":0,"n":[],"d":false},{"p":24,"t":4,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":25,"t":5,"f":0,"l":1,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":6,"f":0,"l":1,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":7,"f":0,"l":1,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":8,"f":1,"l":1,"m":1,"n":[],"d":false},{"p":17,"t":9,"f":1,"l":1,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":10,"f":1,"l":1,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":11,"f":1,"l":1,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":0,"f":3,"l":1,"m":2,"n":[],"d":false},{"p":31,"t":1,"f":3,"l":1,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":2,"f":3,"l":1,"m":2,"n":[],"d":false},{"p":41,"t":3,"f":3,"l":1,"m":3,"n":[],"d":false},{"p":40,"t":4,"f":7,"l":1,"m":1,"n":[],"d":false},{"p":41,"t":5,"f":7,"l":1,"m":1,"n":[],"d":false},{"p":42,"t":6,"f":7,"l":1,"m":-1,"n":[],"d":false}]},"diag":{"lines":["여러 오브젝트를 함께 잘못 배워서 실패했어요.","레버 ─ 배운 것: 밟아도 아무 일 없음  |  실제: 밟으면 짝 문이 바뀜","문 ─ 배운 것: 모름 (바닥처럼 다룸)  |  실제: 열린 문은 지나감"],"culprits":["레버","문"],"multiple":true},"validation":{"valid":true,"solveTurns":18,"errors":[]}},{"section":"가시","title":"제대로 가르침 (내려간 때에 밟음)","desc":"통로의 가시를 내려간 때에 맞춰 밟았어요. 테스트 맵에서도 시간을 맞춰 지나가요.","ok":true,"expect":{"success":true,"culprits":null},"user":{"rows":["###########","#S..#.....#","#...x.....#","#...#....E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*...*#","#...x.....#","#...#..*.E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"demo":{"turns":14,"maxTurns":28,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":0,"n":[],"d":false},{"p":14,"t":4,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":5,"f":0,"l":0,"m":0,"n":[],"d":false},{"p":14,"t":6,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":8,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":27,"t":9,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":28,"t":10,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":29,"t":11,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":30,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":31,"t":1,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":42,"t":2,"f":0,"l":0,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"모름 (바닥처럼 다룸)","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"내려간 가시만 밟음","truth":"내려간 가시만 밟음","same":true},{"name":"일방통행","text":"모름 (바닥처럼 다룸)","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":20,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":0,"n":[44,45,46,47,48],"d":false},{"p":13,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":4,"f":0,"l":0,"m":2,"n":[5,16,27,38],"d":false},{"p":25,"t":5,"f":0,"l":0,"m":0,"n":[49],"d":false},{"p":14,"t":6,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":8,"f":0,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":9,"f":0,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":10,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":11,"f":1,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":0,"f":1,"l":0,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":1,"f":1,"l":0,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":2,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":3,"f":3,"l":0,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":4,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":41,"t":5,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":40,"t":6,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":7,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":8,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":20,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":0,"n":[44,45,46,47,48],"d":false},{"p":13,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":4,"f":0,"l":0,"m":2,"n":[5,16,27,38],"d":false},{"p":25,"t":5,"f":0,"l":0,"m":0,"n":[49],"d":false},{"p":14,"t":6,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":8,"f":0,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":9,"f":0,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":10,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":11,"f":1,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":0,"f":1,"l":0,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":1,"f":1,"l":0,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":2,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":3,"f":3,"l":0,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":4,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":41,"t":5,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":40,"t":6,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":7,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":8,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"diag":null,"validation":{"valid":true,"solveTurns":20,"errors":[]}},{"section":"가시","title":"가시를 안 가르침","desc":"사용자 맵에 가시를 안 놓았어요. 모르는 가시는 바닥으로 여겨서 올라온 가시를 밟아요.","ok":true,"expect":{"success":false,"culprits":["가시"]},"user":{"rows":["###########","#S..#.....#","#.........#","#...#....E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*...*#","#...x.....#","#...#..*.E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"demo":{"turns":10,"maxTurns":20,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":28,"t":6,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":29,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":30,"t":8,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":31,"t":9,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":42,"t":10,"f":0,"l":0,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"모름 (바닥처럼 다룸)","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"모름 (바닥처럼 다룸)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"모름 (바닥처럼 다룸)","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Died","stuck":"None","message":"가시에 맞았어요 (4,2) (주기 4턴)","turns":4,"failPos":26,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":1,"n":[44,45,46,47,48],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":-1,"n":[],"d":true}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":20,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":0,"n":[44,45,46,47,48],"d":false},{"p":13,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":4,"f":0,"l":0,"m":2,"n":[5,16,27,38],"d":false},{"p":25,"t":5,"f":0,"l":0,"m":0,"n":[49],"d":false},{"p":14,"t":6,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":8,"f":0,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":9,"f":0,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":10,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":11,"f":1,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":0,"f":1,"l":0,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":1,"f":1,"l":0,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":2,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":3,"f":3,"l":0,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":4,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":41,"t":5,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":40,"t":6,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":7,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":8,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"diag":{"lines":["가시 ─ 배운 것: 모름 (바닥처럼 다룸)  |  실제: 내려간 가시만 밟음"],"culprits":["가시"],"multiple":false},"validation":{"valid":true,"solveTurns":20,"errors":[]}},{"section":"가시","title":"레버를 켠 채로만 가시를 밟음","desc":"원칙 ①: 가시를 밟을 때마다 레버가 켜져 있어서 \"레버가 켜져 있을 때만 밟는다\"로 배웠어요. 테스트 맵엔 레버가 없어서 가시를 못 지나가요.","ok":true,"expect":{"success":false,"culprits":["가시"]},"user":{"rows":["###########","#S..#.....#","#...x.....#","#.a.#....E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*...*#","#...x.....#","#...#..*.E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"demo":{"turns":14,"maxTurns":36,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":35,"t":3,"f":0,"l":1,"m":0,"n":[],"d":false},{"p":24,"t":4,"f":0,"l":1,"m":0,"n":[],"d":false},{"p":13,"t":5,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":14,"t":6,"f":0,"l":1,"m":2,"n":[],"d":false},{"p":25,"t":7,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":26,"t":8,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":27,"t":9,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":28,"t":10,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":29,"t":11,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":30,"t":0,"f":0,"l":1,"m":1,"n":[],"d":false},{"p":31,"t":1,"f":0,"l":1,"m":2,"n":[],"d":false},{"p":42,"t":2,"f":0,"l":1,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"밟아도 아무 일 없음","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"내려간 가시만 밟음 (레버가 켜져 있을 때만)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"모름 (바닥처럼 다룸)","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Stuck","stuck":"NoPlan","message":"배운 규칙으로는 더 갈 곳을 찾지 못했어요.","turns":2,"failPos":24,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":-1,"n":[44,45,46,47,48],"d":false}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":20,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":0,"n":[44,45,46,47,48],"d":false},{"p":13,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":4,"f":0,"l":0,"m":2,"n":[5,16,27,38],"d":false},{"p":25,"t":5,"f":0,"l":0,"m":0,"n":[49],"d":false},{"p":14,"t":6,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":8,"f":0,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":9,"f":0,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":10,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":11,"f":1,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":0,"f":1,"l":0,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":1,"f":1,"l":0,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":2,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":3,"f":3,"l":0,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":4,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":41,"t":5,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":40,"t":6,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":7,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":8,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"diag":{"lines":["가시 ─ 배운 것: 내려간 가시만 밟음 (레버가 켜져 있을 때만)  |  실제: 내려간 가시만 밟음"],"culprits":["가시"],"multiple":false},"validation":{"valid":true,"solveTurns":20,"errors":[]}},{"section":"일방통행","title":"화살표 방향으로만 지나감","desc":"화살표 방향으로만 지나가 봤어요. 테스트 맵의 일방통행은 옆에서 들어가야 해서 \"지나가 본 방향\"이 아니라 못 가요. (참고: 이 테스트 맵은 일방통행을 몰라도 지나갈 수 있어서 맵 검사 ②에서는 버려져요.)","ok":true,"expect":{"success":false,"culprits":["일방통행"]},"user":{"rows":["###########","#S..#.....#","#...>.....#","#...#....E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*...*#","#...^.....#","#...#..*.E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"demo":{"turns":10,"maxTurns":28,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":28,"t":6,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":29,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":30,"t":8,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":31,"t":9,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":42,"t":10,"f":0,"l":0,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"모름 (바닥처럼 다룸)","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"모름 (바닥처럼 다룸)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"화살표 방향으로만 지나감","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Stuck","stuck":"NoPlan","message":"배운 규칙으로는 더 갈 곳을 찾지 못했어요.","turns":2,"failPos":24,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":-1,"n":[44,45,46,47,48],"d":false}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":16,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":1,"n":[44,45,46,47,48],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":6,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":7,"f":1,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":8,"f":1,"l":0,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":9,"f":1,"l":0,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":10,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":11,"f":3,"l":0,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":0,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":41,"t":1,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":40,"t":2,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":3,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":4,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"diag":{"lines":["일방통행 ─ 배운 것: 화살표 방향으로만 지나감  |  실제: 화살표 방향·옆으로만 지나감"],"culprits":["일방통행"],"multiple":false},"validation":{"valid":false,"solveTurns":16,"errors":[{"code":"LuckyPass","message":"일방통행을(를) 몰라도 통과합니다 (운 좋게 통과).","pos":-1}]}},{"section":"일방통행","title":"화살표 방향과 옆 둘 다 보여 줌","desc":"방 안 일방통행을 앞으로 한 번, 옆에서 한 번 지나갔어요. 테스트 맵에서 옆으로 들어가는 일방통행도 지나가요. (참고: 이 테스트 맵은 맵 검사 ②에서 버려져요 — 일방통행을 몰라도 지나갈 수 있음.)","ok":true,"expect":{"success":true,"culprits":null},"user":{"rows":["###########","#S..#.....#","#.........#","#...#.>..E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*...*#","#...^.....#","#...#..*.E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"demo":{"turns":12,"maxTurns":28,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":38,"t":6,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":39,"t":7,"f":0,"l":0,"m":0,"n":[],"d":false},{"p":28,"t":8,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":39,"t":9,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":40,"t":10,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":11,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":0,"f":0,"l":0,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"모름 (바닥처럼 다룸)","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"모름 (바닥처럼 다룸)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"화살표 방향·옆으로만 지나감","truth":"화살표 방향·옆으로만 지나감","same":true}],"run":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":16,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":1,"n":[44,45,46,47,48],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":6,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":7,"f":1,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":8,"f":1,"l":0,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":9,"f":1,"l":0,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":10,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":11,"f":3,"l":0,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":0,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":41,"t":1,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":40,"t":2,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":3,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":4,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":16,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":1,"n":[44,45,46,47,48],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":6,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":7,"f":1,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":8,"f":1,"l":0,"m":1,"n":[9,20,31],"d":false},{"p":19,"t":9,"f":1,"l":0,"m":1,"n":[10,21,32,43],"d":false},{"p":20,"t":10,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":11,"f":3,"l":0,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":0,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":41,"t":1,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":40,"t":2,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":3,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":4,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"diag":null,"validation":{"valid":false,"solveTurns":16,"errors":[{"code":"LuckyPass","message":"일방통행을(를) 몰라도 통과합니다 (운 좋게 통과).","pos":-1}]}},{"section":"레이저","title":"빛줄기 앞에서 꺾음","desc":"오른쪽으로 가다 앞 칸에 빛줄기가 올 때 아래로 꺾었어요 → \"빛줄기는 위험하다\". 테스트 맵에서 빛줄기를 피해 지나가요.","ok":true,"expect":{"success":true,"culprits":null},"user":{"rows":["###########","#S..#.....#","#.........#","#..K#....E#","###########"],"lit":[[14,25],[14,25],[14,25],[],[],[],[],[],[],[34,35],[34,35],[34,35]]},"test":{"rows":["###########","#S..#*...*#","#.L.......#","#...#..*.E#","###########"],"lit":[[25,26,27,28,29,30,31],[25,26,27,28,29,30,31],[25,26,27,28,29,30,31],[35],[35],[35],[23],[23],[23],[13],[13],[13]]},"demo":{"turns":10,"maxTurns":28,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":28,"t":6,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":29,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":30,"t":8,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":31,"t":9,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":42,"t":10,"f":0,"l":0,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"모름 (바닥처럼 다룸)","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"빛줄기는 위험함","truth":"빛줄기는 위험함","same":true},{"name":"가시","text":"모름 (바닥처럼 다룸)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"모름 (바닥처럼 다룸)","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":18,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,42,46],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[4,15,37],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[5,16,38],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[45,47,48,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[6,17,39,50],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":0,"n":[7,18,40,51],"d":false},{"p":16,"t":6,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":7,"f":1,"l":0,"m":1,"n":[8,19,41],"d":false},{"p":18,"t":8,"f":1,"l":0,"m":1,"n":[9,20],"d":false},{"p":19,"t":9,"f":1,"l":0,"m":1,"n":[10,21,43],"d":false},{"p":20,"t":10,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":11,"f":3,"l":0,"m":0,"n":[52,53,54],"d":false},{"p":20,"t":0,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":19,"t":1,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":18,"t":2,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":29,"t":3,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":40,"t":4,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":5,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":6,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":18,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,42,46],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[4,15,37],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[5,16,38],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[45,47,48,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[6,17,39,50],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":0,"n":[7,18,40,51],"d":false},{"p":16,"t":6,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":7,"f":1,"l":0,"m":1,"n":[8,19,41],"d":false},{"p":18,"t":8,"f":1,"l":0,"m":1,"n":[9,20],"d":false},{"p":19,"t":9,"f":1,"l":0,"m":1,"n":[10,21,43],"d":false},{"p":20,"t":10,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":11,"f":3,"l":0,"m":0,"n":[52,53,54],"d":false},{"p":20,"t":0,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":19,"t":1,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":18,"t":2,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":29,"t":3,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":40,"t":4,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":5,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":6,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"diag":null,"validation":{"valid":true,"solveTurns":16,"errors":[]}},{"section":"레이저","title":"레이저를 안 가르침","desc":"레이저를 본 적이 없어서 빛줄기를 무시하고 걸어가다 맞아요.","ok":true,"expect":{"success":false,"culprits":["레이저"]},"user":{"rows":["###########","#S..#.....#","#.........#","#...#....E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*...*#","#.L.......#","#...#..*.E#","###########"],"lit":[[25,26,27,28,29,30,31],[25,26,27,28,29,30,31],[25,26,27,28,29,30,31],[35],[35],[35],[23],[23],[23],[13],[13],[13]]},"demo":{"turns":10,"maxTurns":20,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":28,"t":6,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":29,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":30,"t":8,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":31,"t":9,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":42,"t":10,"f":0,"l":0,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"모름 (바닥처럼 다룸)","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"모름 (바닥처럼 다룸)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"모름 (바닥처럼 다룸)","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Died","stuck":"None","message":"레이저에 맞았어요 (8,2) (주기 0턴)","turns":12,"failPos":30,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,42,46],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[4,15,37],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[5,16,38],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[45,47,48,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[6,17,39,50],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":0,"n":[7,18,40,51],"d":false},{"p":16,"t":6,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":7,"f":1,"l":0,"m":1,"n":[8,19,41],"d":false},{"p":18,"t":8,"f":1,"l":0,"m":1,"n":[9,20],"d":false},{"p":19,"t":9,"f":1,"l":0,"m":1,"n":[10,21,43],"d":false},{"p":20,"t":10,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":11,"f":3,"l":0,"m":3,"n":[52,53,54],"d":false},{"p":30,"t":0,"f":3,"l":0,"m":-1,"n":[],"d":true}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":18,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,42,46],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[4,15,37],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[5,16,38],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[45,47,48,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[6,17,39,50],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":0,"n":[7,18,40,51],"d":false},{"p":16,"t":6,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":7,"f":1,"l":0,"m":1,"n":[8,19,41],"d":false},{"p":18,"t":8,"f":1,"l":0,"m":1,"n":[9,20],"d":false},{"p":19,"t":9,"f":1,"l":0,"m":1,"n":[10,21,43],"d":false},{"p":20,"t":10,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":31,"t":11,"f":3,"l":0,"m":0,"n":[52,53,54],"d":false},{"p":20,"t":0,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":19,"t":1,"f":3,"l":0,"m":3,"n":[],"d":false},{"p":18,"t":2,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":29,"t":3,"f":3,"l":0,"m":2,"n":[],"d":false},{"p":40,"t":4,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":5,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":42,"t":6,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"diag":{"lines":["레이저 ─ 배운 것: 모름 (바닥처럼 다룸)  |  실제: 빛줄기는 위험함"],"culprits":["레이저"],"multiple":false},"validation":{"valid":true,"solveTurns":16,"errors":[]}},{"section":"맵 검사","title":"운 좋게 통과하는 맵 (버려야 함)","desc":"가시가 길에서 벗어난 구석에 있어서 가시를 몰라도 통과해요. 맵 검사 ②가 이 맵을 버려요.","ok":true,"expect":{"success":true,"culprits":null},"user":{"rows":["###########","#S..#.....#","#.........#","#...#....E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*...x#","#......*..#","#...#..*.E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"demo":{"turns":10,"maxTurns":20,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":28,"t":6,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":29,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":30,"t":8,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":31,"t":9,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":42,"t":10,"f":0,"l":0,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"모름 (바닥처럼 다룸)","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"모름 (바닥처럼 다룸)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"모름 (바닥처럼 다룸)","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":12,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":1,"n":[44,45,46,47,48],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":6,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":7,"f":1,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":8,"f":1,"l":0,"m":2,"n":[9,20,31],"d":false},{"p":29,"t":9,"f":3,"l":0,"m":2,"n":[52,53],"d":false},{"p":40,"t":10,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":11,"f":7,"l":0,"m":1,"n":[21,32,43,54],"d":false},{"p":42,"t":0,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":12,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":1,"n":[44,45,46,47,48],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":6,"f":1,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":7,"f":1,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":8,"f":1,"l":0,"m":2,"n":[9,20,31],"d":false},{"p":29,"t":9,"f":3,"l":0,"m":2,"n":[52,53],"d":false},{"p":40,"t":10,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":11,"f":7,"l":0,"m":1,"n":[21,32,43,54],"d":false},{"p":42,"t":0,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"diag":null,"validation":{"valid":false,"solveTurns":12,"errors":[{"code":"LuckyPass","message":"가시을(를) 몰라도 통과합니다 (운 좋게 통과).","pos":-1}]}},{"section":"맵 검사","title":"갇힐 수 있는 맵 (버려야 함)","desc":"일방통행으로 오른쪽 방에 먼저 들어가면 왼쪽 방 조각을 가지러 돌아올 수 없어요. 맵 검사 ①이 이 맵을 버려요.","ok":true,"expect":{"success":true,"culprits":null},"user":{"rows":["###########","#S..#.....#","#...>.....#","#...#....E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"test":{"rows":["###########","#S..#*....#","#...>.....#","#.*.#..*.E#","###########"],"lit":[[],[],[],[],[],[],[],[],[],[],[],[]]},"demo":{"turns":10,"maxTurns":28,"baseTurns":10,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":14,"t":2,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":25,"t":3,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":26,"t":4,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":27,"t":5,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":28,"t":6,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":29,"t":7,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":30,"t":8,"f":0,"l":0,"m":1,"n":[],"d":false},{"p":31,"t":9,"f":0,"l":0,"m":2,"n":[],"d":false},{"p":42,"t":10,"f":0,"l":0,"m":-1,"n":[],"d":false}]},"book":[{"name":"레버","text":"모름 (바닥처럼 다룸)","truth":"밟으면 짝 문이 바뀜","same":false},{"name":"문","text":"모름 (바닥처럼 다룸)","truth":"열린 문은 지나감","same":false},{"name":"레이저","text":"모름 (바닥처럼 다룸)","truth":"빛줄기는 위험함","same":false},{"name":"가시","text":"모름 (바닥처럼 다룸)","truth":"내려간 가시만 밟음","same":false},{"name":"일방통행","text":"화살표 방향으로만 지나감","truth":"화살표 방향·옆으로만 지나감","same":false}],"run":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":14,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":2,"n":[44,45,46,47,48],"d":false},{"p":35,"t":3,"f":2,"l":0,"m":0,"n":[],"d":false},{"p":24,"t":4,"f":2,"l":0,"m":1,"n":[],"d":false},{"p":25,"t":5,"f":2,"l":0,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":6,"f":2,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":7,"f":2,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":8,"f":3,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":9,"f":3,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":10,"f":3,"l":0,"m":2,"n":[9,20,31],"d":false},{"p":29,"t":11,"f":3,"l":0,"m":2,"n":[52,53],"d":false},{"p":40,"t":0,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":1,"f":7,"l":0,"m":1,"n":[21,32,43,54],"d":false},{"p":42,"t":2,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"truthRun":{"kind":"Success","stuck":"None","message":"조각을 모두 모아 출구에 도착했어요!","turns":14,"failPos":42,"frames":[{"p":12,"t":0,"f":0,"l":0,"m":1,"n":[0,1,2,3,11,12,13,14,22,23,24,25,33,34,35,36,42],"d":false},{"p":13,"t":1,"f":0,"l":0,"m":2,"n":[4,15,26,37],"d":false},{"p":24,"t":2,"f":0,"l":0,"m":2,"n":[44,45,46,47,48],"d":false},{"p":35,"t":3,"f":2,"l":0,"m":0,"n":[],"d":false},{"p":24,"t":4,"f":2,"l":0,"m":1,"n":[],"d":false},{"p":25,"t":5,"f":2,"l":0,"m":1,"n":[5,16,27,38,49],"d":false},{"p":26,"t":6,"f":2,"l":0,"m":1,"n":[6,17,28,39,50],"d":false},{"p":27,"t":7,"f":2,"l":0,"m":0,"n":[7,18,29,40,51],"d":false},{"p":16,"t":8,"f":3,"l":0,"m":1,"n":[],"d":false},{"p":17,"t":9,"f":3,"l":0,"m":1,"n":[8,19,30,41],"d":false},{"p":18,"t":10,"f":3,"l":0,"m":2,"n":[9,20,31],"d":false},{"p":29,"t":11,"f":3,"l":0,"m":2,"n":[52,53],"d":false},{"p":40,"t":0,"f":7,"l":0,"m":1,"n":[],"d":false},{"p":41,"t":1,"f":7,"l":0,"m":1,"n":[21,32,43,54],"d":false},{"p":42,"t":2,"f":7,"l":0,"m":-1,"n":[],"d":false}]},"diag":null,"validation":{"valid":false,"solveTurns":14,"errors":[{"code":"TrapState","message":"여기에 들어가면 출구로 갈 수 없게 됩니다: (5,2) 턴5 조각0 레버0","pos":27}]}}];
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const PAIR = ['#e0583c', '#2f8fd8', '#9b59c9'];   // 짝 0~2 색
+  const DIRNAME = ['위', '오른쪽', '아래', '왼쪽'];
+  // 그리기 전용 (규칙 판단은 하지 않음 — 결과는 모두 C# 기록)
+  const T = { Floor: 0, Wall: 1, Exit: 2, Fragment: 3, Lever: 4, Door: 5, Laser: 6, Spike: 7, OneWay: 8 };
+  const spikeUp = t => t % 3 !== 2;
+  const laserDir = (init, t) => (init + Math.floor(t / 3)) % 4;
+  const RESULT_KO = { Success: '성공', Died: '위험에 맞음', Blocked: '막힘', Stuck: '갇힘' };
+
+  function parseMap(m) {
+    const rows = m.rows, w = rows[0].length, h = rows.length, type = [], param = [], fragments = [], lasers = [];
+    let start = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = rows[y][x], p = y * w + x;
+      let t = T.Floor, prm = 0;
+      if (c === '#') t = T.Wall;
+      else if (c === 'S') start = p;
+      else if (c === 'E') t = T.Exit;
+      else if (c === '*') { t = T.Fragment; fragments.push(p); }
+      else if ('abc'.includes(c)) { t = T.Lever; prm = 'abc'.indexOf(c); }
+      else if ('ABC'.includes(c)) { t = T.Door; prm = 'ABC'.indexOf(c); }
+      else if ('^>v<'.includes(c)) { t = T.OneWay; prm = '^>v<'.indexOf(c); }
+      else if (c === 'x') t = T.Spike;
+      else if ('KLJH'.includes(c)) { t = T.Laser; prm = 'KLJH'.indexOf(c); lasers.push(p); }
+      type.push(t); param.push(prm);
+    }
+    return { w, h, type, param, fragments, lasers, start, lit: m.lit, all: (1 << fragments.length) - 1 };
+  }
+
+  const runs = SCENARIOS.map(sc => ({ sc, user: parseMap(sc.user), test: parseMap(sc.test) }));
+  const passed = runs.filter(r => r.sc.ok).length;
+  $('summary').innerHTML = '기대대로: <b>' + passed + '/' + runs.length + '</b>';
+
+  // ── 시나리오 목록 ─────────────────────────────────────────────
+  let cur = 0, mode = 'demo', frame = 0, timer = null;
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+  function buildList() {
+    const el = $('list'); el.innerHTML = '';
+    let sec = null;
+    runs.forEach((r, i) => {
+      if (r.sc.section !== sec) { sec = r.sc.section; const h = document.createElement('div'); h.className = 'sec'; h.textContent = sec; el.appendChild(h); }
+      const it = document.createElement('div');
+      it.className = 'item' + (i === cur ? ' sel' : '');
+      it.title = r.sc.ok ? '기대한 결과와 같음' : '기대한 결과와 다름';
+      it.innerHTML = '<span class="badge ' + (r.sc.ok ? 'b-ok' : 'b-bad') + '">' + (r.sc.ok ? '✔' : '✘') + '</span>' +
+        '<span class="badge b-exp">' + (r.sc.expect.success ? '성공 기대' : '실패 기대') + '</span><span>' + esc(r.sc.title) + '</span>';
+      it.onclick = () => { cur = i; mode = 'demo'; select(); };
+      el.appendChild(it);
+    });
+  }
+
+  // ── 재생 데이터 ───────────────────────────────────────────────
+  const runOf = () => mode === 'test' ? runs[cur].sc.run : runs[cur].sc.truthRun;
+  const frames = () => mode === 'demo' ? runs[cur].sc.demo.frames : runOf().frames;
+  const mapNow = () => mode === 'demo' ? runs[cur].user : runs[cur].test;
+
+  function select() {
+    stop();
+    buildList();
+    const sc = runs[cur].sc;
+    $('scTitle').textContent = sc.section + ' — ' + sc.title;
+    $('scDesc').innerHTML = esc(sc.desc) + '<br><span class="small">기대: ' + (sc.expect.success ? '성공' : '실패') +
+      (sc.expect.culprits ? ' · 원인 ' + esc(sc.expect.culprits.join(', ')) : '') +
+      ' · 시범 ' + sc.demo.turns + '턴 (기준 ' + sc.demo.baseTurns + '턴, 최대 ' + sc.demo.maxTurns + '턴)</span>';
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    $('slider').max = frames().length - 1;
+    frame = 0;
+    renderBook(); renderDiag(); renderValid(); renderResult();
+    sizeCanvas(); draw();
+  }
+
+  // ── 오른쪽 패널 ───────────────────────────────────────────────
+  function renderBook() {
+    const sc = runs[cur].sc, truth = mode === 'truth';
+    $('book').innerHTML = sc.book.map(b => {
+      const same = truth || b.same;
+      return '<tr><td class="k"><span class="dot" style="background:' + (same ? 'var(--ok)' : 'var(--bad)') + '"></span>' + esc(b.name) + '</td><td>' +
+        esc(truth ? b.truth : b.text) + (!same ? '<div class="small">실제: ' + esc(b.truth) + '</div>' : '') + '</td></tr>';
+    }).join('');
+  }
+  function renderDiag() {
+    const d = runs[cur].sc.diag, el = $('diag');
+    if (!d) { el.innerHTML = '<div class="small">시험에 성공해서 진단이 없어요.</div>'; return; }
+    el.innerHTML = d.lines.map(l => '<div style="margin-bottom:6px">' + esc(l) + '</div>').join('') +
+      '<div class="small" style="margin-top:6px">테스트 맵에 있는 오브젝트를 하나씩 정답으로 바꿔 다시 달려 보고, 성공하게 만든 것을 원인으로 봐요.</div>';
+  }
+  function renderValid() {
+    const v = runs[cur].sc.validation, el = $('valid');
+    if (v.valid) { el.innerHTML = '<div class="msg ok" style="margin-top:0">통과 · 정답 최단 ' + v.solveTurns + '턴</div>'; return; }
+    el.innerHTML = '<div class="msg bad" style="margin-top:0">이 테스트 맵은 버려져요 (생성기가 다시 만듦)</div>' +
+      v.errors.map(e => '<div class="verr"><b>' + esc(e.code) + '</b> ' + esc(e.message) + '</div>').join('');
+  }
+  function renderResult() {
+    const el = $('result');
+    if (mode === 'demo') { el.innerHTML = '<div class="msg info">사용자는 맵 전체를 봐요. 이 시범을 보고 오른쪽 사전을 배웠어요.</div>'; return; }
+    const r = runOf();
+    el.innerHTML = '<div class="msg ' + (r.kind === 'Success' ? 'ok' : 'bad') + '"><b>' + RESULT_KO[r.kind] + '</b> · ' + esc(r.message) + ' · ' + r.turns + '턴' +
+      (mode === 'truth' ? ' (정답 사전 = 제대로 가르쳤을 때의 기준)' : '') + '</div>';
+  }
+
+  // ── 그리기 ────────────────────────────────────────────────────
+  let CS = 32;
+  function sizeCanvas() {
+    const m = mapNow(), avail = Math.min(cv.parentElement.clientWidth - 20, 900);
+    CS = Math.max(16, Math.min(44, Math.floor(avail / m.w)));
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = m.w * CS * dpr; cv.height = m.h * CS * dpr;
+    cv.style.width = (m.w * CS) + 'px'; cv.style.height = (m.h * CS) + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawCell(g, m, p, x0, y0, s, st) {
+    const t = m.type[p], prm = m.param[p];
+    g.fillStyle = t === T.Wall ? '#2d3139' : '#f3efe6';
+    g.fillRect(x0, y0, s, s);
+    if (t !== T.Wall) { g.strokeStyle = 'rgba(0,0,0,0.05)'; g.strokeRect(x0 + .5, y0 + .5, s - 1, s - 1); }
+    const cx = x0 + s / 2, cy = y0 + s / 2;
+    g.lineWidth = Math.max(1.5, s / 16);
+    switch (t) {
+      case T.Exit: {
+        const open = st && st.f === m.all;
+        g.fillStyle = open ? '#2f9e5f' : '#bfe3cd'; g.fillRect(x0 + s * .14, y0 + s * .14, s * .72, s * .72);
+        g.fillStyle = open ? '#fff' : '#2f6b48'; g.font = '700 ' + (s * .42) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('E', cx, cy + 1);
+        break;
+      }
+      case T.Fragment: {
+        const i = m.fragments.indexOf(p);
+        if (st && i >= 0 && (st.f & (1 << i))) break; // 이미 모음
+        g.fillStyle = '#e2a614'; g.beginPath();
+        g.moveTo(cx, y0 + s * .18); g.lineTo(x0 + s * .78, cy); g.lineTo(cx, y0 + s * .82); g.lineTo(x0 + s * .22, cy); g.closePath(); g.fill();
+        break;
+      }
+      case T.Lever: {
+        const on = st && (st.l & (1 << prm));
+        g.fillStyle = '#d8d3c7'; g.fillRect(x0 + s * .2, y0 + s * .62, s * .6, s * .16);
+        g.strokeStyle = PAIR[prm]; g.lineWidth = s / 9; g.beginPath();
+        g.moveTo(cx, y0 + s * .66); g.lineTo(on ? x0 + s * .74 : x0 + s * .26, y0 + s * .24); g.stroke();
+        g.fillStyle = PAIR[prm]; g.beginPath(); g.arc(on ? x0 + s * .74 : x0 + s * .26, y0 + s * .24, s * .1, 0, 7); g.fill();
+        break;
+      }
+      case T.Door: {
+        const open = st && (st.l & (1 << prm));
+        g.fillStyle = PAIR[prm];
+        if (open) { g.globalAlpha = .35; g.fillRect(x0 + s * .08, y0 + s * .08, s * .14, s * .84); g.fillRect(x0 + s * .78, y0 + s * .08, s * .14, s * .84); g.globalAlpha = 1; }
+        else { g.fillRect(x0 + s * .08, y0 + s * .08, s * .84, s * .84); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x0 + s * .45, y0 + s * .2, s * .1, s * .6); }
+        break;
+      }
+      case T.OneWay: {
+        g.fillStyle = '#dfe7f4'; g.fillRect(x0 + 1, y0 + 1, s - 2, s - 2);
+        arrow(g, cx, cy, prm, s * .62, '#3b5c95');
+        break;
+      }
+      case T.Spike: {
+        const up = st ? spikeUp(st.t) : true;
+        g.fillStyle = up ? '#8d5a3b' : '#cdbfae';
+        const n = 3, w = s * .7 / n, hh = up ? s * .5 : s * .12;
+        for (let k = 0; k < n; k++) {
+          const bx = x0 + s * .15 + k * w;
+          g.beginPath(); g.moveTo(bx, y0 + s * .78); g.lineTo(bx + w / 2, y0 + s * .78 - hh); g.lineTo(bx + w, y0 + s * .78); g.closePath(); g.fill();
+        }
+        break;
+      }
+      case T.Laser: {
+        g.fillStyle = '#5a1f28'; g.fillRect(x0 + s * .12, y0 + s * .12, s * .76, s * .76);
+        arrow(g, cx, cy, st ? laserDir(prm, st.t) : prm, s * .5, '#ff5a5a');
+        break;
+      }
+    }
+  }
+  function arrow(g, cx, cy, d, len, color) {
+    const ang = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][d];
+    g.save(); g.translate(cx, cy); g.rotate(ang);
+    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = len / 6;
+    g.beginPath(); g.moveTo(-len / 2, 0); g.lineTo(len / 4, 0); g.stroke();
+    g.beginPath(); g.moveTo(len / 2, 0); g.lineTo(len / 8, -len / 3.2); g.lineTo(len / 8, len / 3.2); g.closePath(); g.fill();
+    g.restore();
+  }
+  const px = (m, p) => (p % m.w) * CS, py = (m, p) => Math.floor(p / m.w) * CS;
+
+  function draw() {
+    const m = mapNow(), F = frames(), s = CS;
+    frame = Math.max(0, Math.min(frame, F.length - 1));
+    $('slider').value = frame;
+    const st = F[frame];
+    ctx.clearRect(0, 0, m.w * s, m.h * s);
+
+    for (let p = 0; p < m.type.length; p++) drawCell(ctx, m, p, px(m, p), py(m, p), s, st);
+
+    // 레이저 빛줄기 (지금 턴, C# 이 계산한 칸)
+    ctx.fillStyle = 'rgba(255, 60, 60, 0.32)';
+    for (const q of m.lit[st.t]) ctx.fillRect(px(m, q) + s * .08, py(m, q) + s * .34, s * .84, s * .32);
+
+    // 지나온 길
+    ctx.fillStyle = 'rgba(47,111,221,0.18)';
+    const trail = new Set();
+    for (let i = 0; i <= frame; i++) trail.add(F[i].p);
+    trail.forEach(p => ctx.fillRect(px(m, p) + s * .3, py(m, p) + s * .3, s * .4, s * .4));
+
+    // 시험: 안개 + 시야
+    if (mode !== 'demo') {
+      const seen = new Uint8Array(m.w * m.h);
+      for (let i = 0; i <= frame; i++) for (const q of F[i].n) seen[q] = 1;
+      ctx.fillStyle = 'rgba(30, 33, 40, 0.70)';
+      for (let p = 0; p < seen.length; p++) if (!seen[p]) ctx.fillRect(px(m, p), py(m, p), s, s);
+      const x = st.p % m.w, y = Math.floor(st.p / m.w);
+      ctx.strokeStyle = 'rgba(47,111,221,0.9)'; ctx.lineWidth = 2;
+      ctx.strokeRect((x - 2) * s + 1, (y - 2) * s + 1, 5 * s - 2, 5 * s - 2);
+    }
+
+    // 다음 이동
+    if (st.m >= 0) arrow(ctx, px(m, st.p) + s / 2, py(m, st.p) + s / 2, st.m, s * 1.1, 'rgba(47,111,221,0.55)');
+
+    // 시작 표시
+    ctx.strokeStyle = '#2f6fdd'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+    ctx.strokeRect(px(m, m.start) + 3, py(m, m.start) + 3, s - 6, s - 6); ctx.setLineDash([]);
+
+    // 캐릭터
+    const cx = px(m, st.p) + s / 2, cy = py(m, st.p) + s / 2;
+    ctx.fillStyle = st.d ? '#c8372d' : (mode === 'demo' ? '#e8772e' : '#2f6fdd');
+    ctx.beginPath(); ctx.arc(cx, cy, s * .3, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    if (st.d) { ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx - s * .13, cy - s * .13); ctx.lineTo(cx + s * .13, cy + s * .13); ctx.moveTo(cx + s * .13, cy - s * .13); ctx.lineTo(cx - s * .13, cy + s * .13); ctx.stroke(); }
+
+    // 마지막 프레임: 막힌 칸 / 갇힌 칸
+    if (mode !== 'demo' && frame === F.length - 1) {
+      const r = runOf();
+      if (r.kind === 'Blocked' || r.kind === 'Stuck') {
+        ctx.strokeStyle = '#c8372d'; ctx.lineWidth = 3;
+        ctx.strokeRect(px(m, r.failPos) + 2, py(m, r.failPos) + 2, s - 4, s - 4);
+      }
+    }
+    renderStatus(m, F, st);
+  }
+
+  function renderStatus(m, F, st) {
+    const nFr = m.fragments.length;
+    let fc = 0; for (let i = 0; i < nFr; i++) if (st.f & (1 << i)) fc++;
+    const levers = [0, 1, 2].filter(i => m.type.some((t, p) => t === T.Lever && m.param[p] === i))
+      .map(i => '<span style="color:' + PAIR[i] + '">●</span> ' + ((st.l & (1 << i)) ? '켜짐' : '꺼짐')).join(' ');
+    const hasSpike = m.type.indexOf(T.Spike) >= 0, hasLaser = m.lasers.length > 0;
+    $('status').innerHTML =
+      '<span>턴 <b>' + frame + '</b> / ' + (F.length - 1) + '</span>' +
+      '<span>주기 <b>' + st.t + '</b> / 12</span>' +
+      (nFr ? '<span>조각 <b>' + fc + '/' + nFr + '</b></span>' : '<span class="small">조각 없음 · 출구 열림</span>') +
+      (levers ? '<span>레버 ' + levers + '</span>' : '') +
+      (hasSpike ? '<span>가시 <b>' + (spikeUp(st.t) ? '올라옴' : '내려감') + '</b></span>' : '') +
+      (hasLaser ? '<span>레이저 <b>' + m.lasers.map(l => DIRNAME[laserDir(m.param[l], st.t)]).join(', ') + '</b> 방향</span>' : '') +
+      (st.m >= 0 ? '<span class="small">다음: ' + DIRNAME[st.m] + '</span>' : '');
+  }
+
+  // ── 재생 ──────────────────────────────────────────────────────
+  function play() {
+    if (timer) return stop();
+    if (frame >= frames().length - 1) frame = 0;
+    $('bPlay').textContent = '⏸';
+    timer = setInterval(() => {
+      if (frame >= frames().length - 1) return stop();
+      frame++; draw();
+    }, +$('speed').value);
+  }
+  function stop() { if (timer) clearInterval(timer); timer = null; $('bPlay').textContent = '▶'; }
+  $('bPlay').onclick = play;
+  $('bFirst').onclick = () => { stop(); frame = 0; draw(); };
+  $('bLast').onclick = () => { stop(); frame = frames().length - 1; draw(); };
+  $('bPrev').onclick = () => { stop(); frame--; draw(); };
+  $('bNext').onclick = () => { stop(); frame++; draw(); };
+  $('slider').oninput = e => { stop(); frame = +e.target.value; draw(); };
+  $('speed').onchange = () => { if (timer) { stop(); play(); } };
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { mode = b.dataset.mode; select(); });
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+    if (e.key === ' ') { e.preventDefault(); play(); }
+    else if (e.key === 'ArrowRight') { stop(); frame++; draw(); }
+    else if (e.key === 'ArrowLeft') { stop(); frame--; draw(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); cur = Math.min(runs.length - 1, cur + 1); mode = 'demo'; select(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cur = Math.max(0, cur - 1); mode = 'demo'; select(); }
+    else if (e.key === 'Home') { stop(); frame = 0; draw(); }
+    else if (e.key === 'End') { stop(); frame = frames().length - 1; draw(); }
+  });
+  window.addEventListener('resize', () => { sizeCanvas(); draw(); });
+
+  // ── 범례 ──────────────────────────────────────────────────────
+  (function legend() {
+    const items = [
+      ['#', '벽'], ['.', '바닥'], ['E', '출구 (조각을 다 모으면 열림)'], ['*', '기억의 조각'],
+      ['a', '레버 (밟으면 켜고 끄기)'], ['A', '문 (같은 색 레버가 켜지면 열림)'],
+      ['>', '일방통행 (화살표 반대로만 막힘)'], ['x', '가시 (2턴 올라옴 · 1턴 내려감)'], ['L', '레이저 (3턴마다 시계 방향 90°)']
+    ];
+    const el = $('legend');
+    for (const [sym, text] of items) {
+      const m = parseMap({ rows: [sym + 'S'], lit: [] });
+      const c = document.createElement('canvas'), dpr = window.devicePixelRatio || 1;
+      c.width = 22 * dpr; c.height = 22 * dpr;
+      const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawCell(g, m, 0, 0, 0, 22, { t: 0, f: 0, l: 0 });
+      const d = document.createElement('div'); d.appendChild(c); d.appendChild(document.createTextNode(text));
+      el.appendChild(d);
+    }
+    const extra = document.createElement('div');
+    extra.style.gridColumn = '1 / -1'; extra.style.display = 'block'; extra.className = 'small';
+    extra.innerHTML = '<span style="color:#e8772e">●</span> 사용자 &nbsp; <span style="color:#2f6fdd">●</span> AI &nbsp; 파란 네모 = AI 시야 5×5 · 반투명 화살표 = 다음 이동 · 어두운 칸 = 아직 못 본 곳(AI는 바닥이라고 가정) · 빨간 띠 = 지금 턴 빛줄기';
+    el.appendChild(extra);
+  })();
+
+  // 주소 #s=시나리오번호&m=demo|test|truth&f=턴 으로 바로 열기 (장면 공유용)
+  const hash = new URLSearchParams(location.hash.slice(1));
+  cur = Math.max(0, Math.min(runs.length - 1, +(hash.get('s') || 0)));
+  if (['demo', 'test', 'truth'].includes(hash.get('m'))) mode = hash.get('m');
+  select();
+  if (hash.get('f')) { frame = +hash.get('f'); draw(); }
+})();
+</script>
+</body>
+</html>
