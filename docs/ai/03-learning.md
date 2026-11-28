@@ -2,8 +2,8 @@
 
 ## 1. 시범 기록 (`Recorder`)
 
-- `new Recorder(userMap)`: 최대 턴은 `StepCounter.MaxDemoTurns(userMap)`.
-- `Apply(dir)`: 진짜 규칙으로 한 턴 진행.
+- `new Recorder(userMap)`: 최대 턴은 `StepCounter.MaxDemoTurns(userMap)`. 시작에서 출구로 갈 수 없는 맵이면 `InvalidOperationException`.
+- `Apply(dir)`: 진짜 규칙으로 한 턴 진행. 실패 사유는 `DemoFailReason` (`Hazard` 위험에 맞음, `OutOfTurns` 턴을 모두 씀).
   - `Blocked`: 기록하지 않고 턴도 쓰지 않는다.
   - `Moved` / `Died`: 기록한다 (`StepRecord { Before, Move, After, Outcome }`).
   - `Died` → 시범 무효 (`Failed`, 사유 "위험에 맞음").
