@@ -20,6 +20,7 @@ namespace TeachAI.Core
             public int[] Parent = new int[0];
             public byte[] Move = new byte[0];
             public GameState[] Queue = new GameState[256];
+            public int[] Depth = new int[256];
             public int Generation;
 
             public void Prepare(int size)
@@ -89,6 +90,63 @@ namespace TeachAI.Core
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// 너비 우선으로 목표들을 차례로 만나며 (깊이 + 벌점)이 가장 낮은 것을 고른다. 같으면 먼저 만난 것.
+        /// 깊이가 지금까지의 최저 점수 이상이 되면 더 나아질 수 없으므로 멈춘다. 벌점이 모두 0이면 Find 와 같은 답.
+        /// </summary>
+        public static List<Dir> FindBest(GridMap map, GameState start, Planner.StepFn step, Func<GameState, bool> isGoal,
+            Func<List<Dir>, int> penalty, int maxStates)
+        {
+            if (isGoal(start)) return new List<Dir>();
+            int width = map.Width;
+            int Index(GameState s) => ((s.Pos.Y * width + s.Pos.X) * GameState.Cycle + s.T) * BitCombos + (s.Fragments << Bits) + s.Levers;
+
+            var p = pool ?? (pool = new Pool());
+            p.Prepare(map.Width * map.Height * GameState.Cycle * BitCombos);
+            int gen = p.Generation;
+            if (p.Depth.Length < p.Queue.Length) p.Depth = new int[p.Queue.Length];
+
+            int startIndex = Index(start);
+            p.Stamp[startIndex] = gen;
+            int visited = 1, head = 0, tail = 0;
+            p.Queue[tail] = start; p.Depth[tail] = 0; tail++;
+            List<Dir> best = null;
+            int bestScore = int.MaxValue;
+            while (head < tail)
+            {
+                var s = p.Queue[head];
+                int depth = p.Depth[head];
+                head++;
+                if (depth + 1 >= bestScore) break;
+                int si = Index(s);
+                foreach (var d in Dirs.All)
+                {
+                    if (step(s, d, out var n) != Outcome.Moved) continue;
+                    int ni = Index(n);
+                    if (p.Stamp[ni] == gen) continue;
+                    p.Stamp[ni] = gen;
+                    p.Parent[ni] = si;
+                    p.Move[ni] = (byte)d;
+                    visited++;
+                    if (isGoal(n))
+                    {
+                        var path = Rebuild(p, startIndex, ni);
+                        int score = path.Count + penalty(path);
+                        if (score < bestScore) { bestScore = score; best = path; }
+                        continue; // 목표 칸 너머로는 넓히지 않는다 (Find 와 같음)
+                    }
+                    if (visited > maxStates) return best;
+                    if (tail == p.Queue.Length)
+                    {
+                        Array.Resize(ref p.Queue, p.Queue.Length * 2);
+                        Array.Resize(ref p.Depth, p.Queue.Length);
+                    }
+                    p.Queue[tail] = n; p.Depth[tail] = depth + 1; tail++;
+                }
+            }
+            return best;
         }
 
         private static List<Dir> Rebuild(Pool p, int startIndex, int goalIndex)

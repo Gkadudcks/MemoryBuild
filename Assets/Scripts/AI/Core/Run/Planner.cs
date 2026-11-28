@@ -28,6 +28,23 @@ namespace TeachAI.Core
                 : Find(start, step, isGoal, maxStates);
         }
 
+        /// <summary>
+        /// 목표 조건을 만족하는 상태들 중 (거리 + 벌점)이 가장 낮은 곳까지의 이동 순서. 같으면 너비 우선으로 먼저 만난 것.
+        /// 벌점이 모두 0이면 Find 와 같다. 빠른 탐색에 안 맞는 맵(조각 4개 이상 등)에서는 벌점 없이 Find 로 돌아간다.
+        /// 습관 점수(거리 + 드문 선택 벌점)로 다음에 갈 곳을 고를 때 쓴다 (docs/ai/05-habits.md §4).
+        /// </summary>
+        public static List<Dir> FindBest(GridMap map, GameState start, StepFn step, Func<GameState, bool> isGoal,
+            Func<List<Dir>, int> penalty, int maxStates = DefaultMaxStates)
+        {
+            if (map == null) throw new ArgumentNullException(nameof(map));
+            if (step == null) throw new ArgumentNullException(nameof(step));
+            if (isGoal == null) throw new ArgumentNullException(nameof(isGoal));
+            if (penalty == null) throw new ArgumentNullException(nameof(penalty));
+            return DensePlanner.Fits(map, start)
+                ? DensePlanner.FindBest(map, start, step, isGoal, penalty, maxStates)
+                : Find(start, step, isGoal, maxStates);
+        }
+
         /// <summary>기준 구현 (방문 기록을 사전에). 맵 크기를 모를 때나 빠른 탐색에 안 맞는 맵에 쓴다.</summary>
         /// <returns>이동 순서. 시작이 목표면 빈 목록, 길이 없거나 상태 수 한도를 넘으면 null.</returns>
         public static List<Dir> Find(GameState start, StepFn step, Func<GameState, bool> isGoal, int maxStates = DefaultMaxStates)

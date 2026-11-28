@@ -45,10 +45,11 @@ namespace TeachAI.Simulator
             RequireSameWalls(sc, user, test);
 
             var demo = Teach(user, sc.Teach);
-            var book = Learner.LearnKnowledge(demo);
-            var run = Agent.Run(test, book);
-            var truthRun = Agent.Run(test, KnowledgeBook.Truth());
-            var diag = run.Success ? null : Diagnoser.Diagnose(test, book);
+            var model = Learner.Learn(demo);
+            var book = model.Knowledge;
+            var run = Agent.Run(test, model);
+            var truthRun = Agent.Run(test, new LearnedModel(KnowledgeBook.Truth(), model.Habits));
+            var diag = run.Success ? null : Diagnoser.Diagnose(test, model);
             var validation = MapValidator.Validate(test);
 
             bool ok = run.Success == sc.ExpectSuccess && truthRun.Success &&

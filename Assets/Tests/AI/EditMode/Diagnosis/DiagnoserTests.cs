@@ -96,6 +96,21 @@ namespace TeachAI.Core.Tests.Diagnostics
             Assert.That(d.Culprits, Is.EqualTo(new[] { CellType.Spike }));
         }
 
+        [Test, Property("Spec", "DIAG-01")]
+        public void Diagnose_WithHabits_KeepsHabitsAndFindsSameCulprit()
+        {
+            var map = GridMap.Parse(SpikeMap);
+            var book = Truth().WithUnknown(CellType.Spike);
+            var habits = HabitProfile.Empty.With(HabitItem.WallFollow, true).With(HabitItem.WallFollow, true);
+
+            var plain = Diagnoser.Diagnose(map, book);
+            var withHabits = Diagnoser.Diagnose(map, new LearnedModel(book, habits));
+            var empty = Diagnoser.Diagnose(map, new LearnedModel(book, HabitProfile.Empty));
+
+            Assert.That(withHabits.Culprits, Is.EqualTo(new[] { CellType.Spike }));
+            Assert.That(empty.Lines, Is.EqualTo(plain.Lines));
+        }
+
         [Test]
         public void Diagnose_NoFixHelps_ReportsNotFound()
         {
