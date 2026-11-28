@@ -11,7 +11,9 @@ namespace TeachAI.Core
     /// 가시    들어감(살았다면 내려가 있었음) → Use
     /// 일방통행 들어감 → Use. 화살표 기준으로 들어간 방향을 Allowed에 더함
     /// 조건    그 종류 칸에 들어간 모든 순간에 매번 성립했던 조건
-    /// 레이저·피함은 7단계에서 추가.
+    /// 레이저  빛줄기 바로 앞에서 방향을 꺾음 → "빛줄기는 위험하다" (LaserEvidence)
+    /// 피함    한 번도 안 밟았고, 옆에 섰을 때 밟고 가는 길이 더 짧았음 → 벽처럼 (AvoidEvidence, 레이저 제외)
+    /// 그 밖은 모름 (바닥으로 다룸).
     /// </summary>
     public static class Learner
     {
@@ -41,13 +43,31 @@ namespace TeachAI.Core
             var observations = Observe(demo);
             var doorPairs = DoorPairs(demo.Map);
 
+            var present = KindsOnMap(demo.Map);
             var book = new KnowledgeBook();
             foreach (var t in CellTypes.Learnable)
             {
-                if (t == CellType.Laser || !observations.TryGetValue(t, out var o)) continue;
-                book = book.With(t, ToKnowledge(t, o, doorPairs, demo));
+                if (t == CellType.Laser)
+                {
+                    if (LaserEvidence.Found(demo)) book = book.With(t, Knowledge.DeadlyLaser);
+                }
+                else if (observations.TryGetValue(t, out var o))
+                {
+                    book = book.With(t, ToKnowledge(t, o, doorPairs, demo));
+                }
+                else if (present.Contains(t) && AvoidEvidence.Found(demo, t))
+                {
+                    book = book.With(t, Knowledge.Avoided);
+                }
             }
             return book;
+        }
+
+        private static HashSet<CellType> KindsOnMap(GridMap map)
+        {
+            var kinds = new HashSet<CellType>();
+            foreach (var p in map.AllPositions()) kinds.Add(map[p].Type);
+            return kinds;
         }
 
         private static Dictionary<CellType, Observation> Observe(Demonstration demo)

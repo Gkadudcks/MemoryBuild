@@ -109,6 +109,27 @@ namespace TeachAI.Core
             if (t.Type == CellType.Laser) Lasers.Add(p);
         }
 
+        /// <summary>
+        /// kind 칸을 모두 replacement 로 바꾼 사본. 조각·레이저 목록은 순서를 그대로 둔다 (조각 번호 = 상태 비트).
+        /// 조각·레이저·출구 칸은 목록·출구와 어긋나므로 바꿀 수 없다.
+        /// </summary>
+        internal GridMap CopyReplacing(CellType kind, Tile replacement)
+        {
+            if (IsListed(kind) || IsListed(replacement.Type))
+                throw new ArgumentException("조각·레이저·출구 칸은 바꾸거나 새로 만들 수 없습니다: " + kind + " → " + replacement.Type);
+            var m = new GridMap(Width, Height) { Start = Start, Exit = Exit };
+            foreach (var p in AllPositions())
+                m[p] = this[p].Type == kind ? replacement : this[p];
+            m.Fragments.AddRange(Fragments);
+            m.Lasers.AddRange(Lasers);
+            return m;
+        }
+
+        private static bool IsListed(CellType t)
+        {
+            return t == CellType.Fragment || t == CellType.Laser || t == CellType.Exit;
+        }
+
         public static char Symbol(Tile t)
         {
             switch (t.Type)
