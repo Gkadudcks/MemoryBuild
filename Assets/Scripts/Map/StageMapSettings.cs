@@ -4,78 +4,88 @@ namespace MemoryLabyrinth.Map
 {
     /// <summary>
     /// 스테이지별 맵 생성 설정 (전부 임시값, 칸 단위).
-    /// 맵은 "슬롯" 격자로 나뉘고, 슬롯 하나에 방이 하나 들어가거나 비어 있다.
-    /// 맵 크기 = 슬롯 수 × 슬롯 크기.
+    /// 격자 틀 없이 시작 방에서 복도를 뻗어 나가며 맵을 키운다.
+    /// 복도 끝은 방 또는 갈림길(ㅏ자 / T자 / 다갈래)이 되고, 갈림길에서 나간 갈래도 결국 모두 방으로 끝난다.
+    /// maxWidth × maxHeight는 자라날 수 있는 최대 범위이고, 다 만든 뒤 실제 쓴 영역만 잘라낸다.
     /// </summary>
     [System.Serializable]
     public class StageMapSettings
     {
         public string label = "Stage";
 
-        [Header("슬롯 격자")]
-        [Min(1)] public int slotCols = 3;
-        [Min(1)] public int slotRows = 3;
-        [Tooltip("슬롯 하나의 크기(칸)")]
-        public Vector2Int slotSize = new Vector2Int(10, 9);
-        [Tooltip("슬롯 오른쪽·위쪽에 비워 두는 칸 수 = 이웃 방 사이 최소 거리")]
-        [Min(1)] public int roomGap = 3;
+        [Header("맵 범위 (최대, 칸)")]
+        [Min(5)] public int maxWidth = 30;
+        [Min(5)] public int maxHeight = 22;
 
-        [Header("방 (시작 방 포함)")]
+        [Header("방 (시작 방 포함, 모두 직사각형)")]
         [Min(1)] public int minRooms = 3;
         [Min(1)] public int maxRooms = 3;
-        [Tooltip("방 크기 범위 (가로). 슬롯 가로 - roomGap 을 넘지 않음")]
-        public Vector2Int roomWidth = new Vector2Int(4, 6);
-        [Tooltip("방 크기 범위 (세로). 슬롯 세로 - roomGap 을 넘지 않음")]
-        public Vector2Int roomHeight = new Vector2Int(3, 5);
-        [Tooltip("방 템플릿을 쓸 확률. 나머지는 직사각형 방")]
-        [Range(0, 1)] public float templateChance = 0.5f;
+        public Vector2Int roomWidth = new Vector2Int(5, 7);
+        public Vector2Int roomHeight = new Vector2Int(4, 6);
 
-        [Header("연결")]
-        [Tooltip("방을 일렬로 길게 이으려는 정도. 높을수록 갈래가 적고 길쭉한 구조")]
-        [Range(0, 1)] public float chainBias = 0.4f;
-        [Tooltip("트리 연결 뒤 이웃 방끼리 추가로 이을 통로 수 (길을 여러 개로 만듦)")]
+        [Header("방 꾸미기 (가구는 벽가에, 지나갈 수 없음)")]
+        [Tooltip("방 바닥 칸 중 가구로 채울 비율")]
+        [Range(0, 0.3f)] public float furnitureDensity = 0.12f;
+        [Tooltip("방 하나에 놓는 가구 최대 개수")]
+        [Min(0)] public int maxFurniturePerRoom = 5;
+
+        [Header("복도 (폭 1칸)")]
+        [Tooltip("복도 한 갈래의 길이 범위 (칸)")]
+        public Vector2Int corridorLength = new Vector2Int(4, 8);
+        [Tooltip("ㄱ자로 한 번 꺾일 확률")]
+        [Range(0, 1)] public float turnChance = 0.45f;
+        [Tooltip("ㄹ자로 두 번 꺾일 확률")]
+        [Range(0, 1)] public float zigzagChance = 0.25f;
+
+        [Header("갈림길 (갈라진 길은 모두 방으로 이어짐)")]
+        [Tooltip("복도 끝을 방 대신 갈림길로 만들 확률")]
+        [Range(0, 1)] public float junctionChance = 0.5f;
+        [Tooltip("ㅏ자: 복도가 계속되고 옆으로 한 갈래")]
+        [Min(0)] public float sideWeight = 1f;
+        [Tooltip("T자: 들어온 복도가 양옆으로 갈라짐")]
+        [Min(0)] public float tWeight = 1f;
+        [Tooltip("다갈래: 한 지점에서 세 방향으로 (네 갈래)")]
+        [Min(0)] public float multiWeight = 1f;
+        [Tooltip("갈림길이 최소 몇 개는 있어야 하는지 (못 맞추면 다시 생성)")]
+        [Min(0)] public int minJunctions = 0;
+        [Tooltip("다갈래(한 길로 들어와 세 갈래로 나뉨)가 최소 몇 개는 있어야 하는지")]
+        [Min(0)] public int minMultiJunctions = 0;
+        [Tooltip("다 만든 뒤 가까운 복도·방끼리 추가로 이어 만드는 고리 수 (길이 다시 합쳐지는 곳)")]
         [Min(0)] public int extraLoops = 0;
-        [Tooltip("통로를 일직선이나 한 번 꺾인 단순한 길로 낼 확률. 나머지는 구불구불한 길")]
-        [Range(0, 1)] public float straightCorridorChance = 0.2f;
-        [Tooltip("통로 경로의 랜덤함. 0 = 항상 같은 모양, 1 = 매번 다양하게")]
-        [Range(0, 1)] public float corridorWinding = 0.6f;
-        [Tooltip("통로가 꺾일 때 드는 비용. 클수록 꺾임이 적고 직선 구간이 길어짐")]
-        [Min(0)] public float corridorTurnPenalty = 4f;
-        [Tooltip("통로가 다른 방·통로와 떨어져 있어야 하는 거리 (칸). 1 = 붙지만 않으면 됨")]
-        [Min(1)] public int corridorClearance = 2;
 
-        [Header("곁가지 (통로에서 갈라져 막다른 곳으로 끝나는 길)")]
-        [Min(0)] public int sideBranches = 1;
-        [Tooltip("곁가지 길이 범위 (칸)")]
-        public Vector2Int sideBranchLength = new Vector2Int(2, 4);
-
-        public int MapWidth => slotCols * slotSize.x;
-        public int MapHeight => slotRows * slotSize.y;
+        public int MapWidth => maxWidth;
+        public int MapHeight => maxHeight;
 
         public StageMapSettings() { }
 
-        public StageMapSettings(string label, int cols, int rows, int minRooms, int maxRooms, int extraLoops, int sideBranches)
+        public StageMapSettings(string label, int w, int h, int minRooms, int maxRooms,
+            float junctionChance, float side, float t, float multi, int minJunctions, int extraLoops, int minMulti = 0)
         {
             this.label = label;
-            slotCols = cols;
-            slotRows = rows;
+            maxWidth = w;
+            maxHeight = h;
             this.minRooms = minRooms;
             this.maxRooms = maxRooms;
+            this.junctionChance = junctionChance;
+            sideWeight = side;
+            tWeight = t;
+            multiWeight = multi;
+            this.minJunctions = minJunctions;
             this.extraLoops = extraLoops;
-            this.sideBranches = sideBranches;
+            minMultiJunctions = minMulti;
         }
 
-        /// <summary>임시 스테이지 표. 슬롯 10×9칸, 방 4~6 × 3~5칸. 스테이지가 오를수록 슬롯 수가 늘어 맵이 커진다.</summary>
+        /// <summary>임시 스테이지 표. 고리 없음(갈래는 한 길로 들어와 끝에서 나뉨), 다갈래 비중 높게. 방은 적게·크게 (오브젝트 놓을 자리 확보, 5~7 × 4~6칸). 갈림길은 초반 ㅏ자 → 중반 T자 → 후반 다갈래 순으로 섞는다.</summary>
         public static StageMapSettings[] Defaults() => new[]
         {
-            //                    label     슬롯   방 수    고리 곁가지
-            new StageMapSettings("Stage 1", 1, 1,  1,  1,  0, 0),
-            new StageMapSettings("Stage 2", 2, 1,  2,  2,  0, 1),
-            new StageMapSettings("Stage 3", 2, 2,  3,  3,  0, 1),
-            new StageMapSettings("Stage 4", 3, 2,  4,  5,  0, 2),
-            new StageMapSettings("Stage 5", 3, 3,  5,  7,  1, 2),
-            new StageMapSettings("Stage 6", 4, 3,  7,  9,  1, 3),
-            new StageMapSettings("Final",   4, 4, 10, 12,  2, 4),
+            //                    label     범위     방 수  갈림확률 ㅏ    T     다갈래 최소갈림 고리
+            new StageMapSettings("Stage 1", 16, 14, 1, 1, 0.0f, 0f, 0f, 0f, 0, 0),
+            new StageMapSettings("Stage 2", 28, 18, 2, 2, 0.0f, 0f, 0f, 0f, 0, 0),
+            new StageMapSettings("Stage 3", 30, 24, 3, 3, 0.8f, 1f, 1f, 1f, 1, 0),
+            new StageMapSettings("Stage 4", 34, 26, 3, 4, 0.8f, 1f, 1f, 2f, 1, 0),
+            new StageMapSettings("Stage 5", 38, 28, 4, 4, 0.85f, 1f, 1f, 3f, 1, 0, 1),
+            new StageMapSettings("Stage 6", 40, 30, 4, 5, 0.85f, 1f, 1f, 3f, 2, 0, 1),
+            new StageMapSettings("Final",   44, 32, 5, 6, 0.85f, 1f, 1f, 3f, 2, 0, 1),
         };
     }
 }

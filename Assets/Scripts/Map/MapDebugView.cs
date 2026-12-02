@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
+using MemoryLabyrinth.Play;
 
 namespace MemoryLabyrinth.Map
 {
@@ -12,7 +13,8 @@ namespace MemoryLabyrinth.Map
     /// 조작: R = 같은 스테이지 새로 생성 / 1~7 = 스테이지 선택 / Space = 같은 시드 다시 그리기
     ///       T = 타일 그림 ↔ 단색 그림 전환 / G = 슬롯 격자 표시
     ///       WASD·방향키 = 카메라 이동 / 마우스 휠 = 확대·축소 / F = 맵 전체 보기
-    ///       O = 오브젝트 후보 자리 표시 (빨강 통로 곧은 구간, 보라 방 출입구, 하늘 곁가지 끝)
+    ///       O = 오브젝트 후보·갈림길 표시
+    ///       P = 플레이 테스트 켜기/끄기 (임시 캐릭터를 시작 칸에 놓고 WASD로 칸 이동, 3×3 시야, 방/복도 카메라)
     /// 1칸 = 2 유닛 = 32px (타일 16px 2×2 기준).
     /// </summary>
     public class MapDebugView : MonoBehaviour
@@ -22,10 +24,6 @@ namespace MemoryLabyrinth.Map
         public int stageIndex = 6;
         [Tooltip("0이면 매번 랜덤 시드")]
         public int fixedSeed = 0;
-        [Tooltip("비어 있으면 직사각형 방을 랜덤으로 만든다")]
-        public List<RoomTemplate> roomTemplates = new List<RoomTemplate>();
-        [Tooltip("항상 같은 모양으로 쓰는 시작 방. 놓이는 슬롯·위치만 랜덤")]
-        public RoomTemplate startRoomTemplate;
 
         [Header("그리기")]
         [Tooltip("있으면 Dark Dungeon 타일로 그린다. T 키로 단색 그림과 전환")]
@@ -44,7 +42,7 @@ namespace MemoryLabyrinth.Map
         [Tooltip("카메라 이동 속도 (유닛/초)")]
         public float panSpeed = 20f;
         public bool showSlotGrid = false;
-        [Tooltip("오브젝트 후보 자리 표시 (O 키). 빨강 = 통로 곧은 구간(가시·턱), 보라 = 방 출입구(철창), 하늘 = 곁가지 끝(조각)")]
+        [Tooltip("오브젝트 후보·갈림길 표시 (O 키). 빨간 점 = 방 바닥(가시·턱·레버), 보라 = 방 출입구(철창), 하늘 = 막다른 방(조각), 주황 = 복도 갈림길")]
         public bool showObjectSlots = true;
         public Color slotGridColor = new Color(1f, 1f, 1f, 0.08f);
         public Color emptySlotColor = new Color(0f, 0f, 0f, 0.25f);
@@ -53,6 +51,24 @@ namespace MemoryLabyrinth.Map
         [Tooltip("도착 문 색")]
         public Color goalColor = new Color(0.95f, 0.78f, 0.25f);
         public Color goalRoomColor = new Color(0.52f, 0.46f, 0.36f);
+
+        [Header("플레이 테스트 (P 키)")]
+        public bool playMode = false;
+        [Tooltip("플레이 중 카메라 배율 (Pixel Perfect 정수 배율)")]
+        [Range(1, 6)] public int playZoom = 4;
+        [Tooltip("카메라가 목표를 따라가는 시간 (작을수록 빠름)")]
+        public float cameraSmoothTime = 0.18f;
+        [Tooltip("시야 가림막 사용")]
+        public bool useVisionFog = true;
+        [Tooltip("밝게 보이는 범위 (칸). 3 = 3×3, 4 = 4×4 (가운데 정렬, 바깥 칸은 반만 보임). [ / ] 키로 플레이 중 조절")]
+        [Range(1, 13)] public int visionSize = 4;
+        [Tooltip("지금 있는 방에서 시야 밖 부분의 어둡기 (0 = 다 보임, 1 = 완전 어둠)")]
+        [Range(0, 1)] public float roomDarkness = 0.75f;
+
+        GridPlayer player;
+        VisionFog fog;
+        Vector3 camVelocity;
+        string playMessage = "";
 
         MapData map;
         int zoom = 1; // Pixel Perfect Camera 배율 (1920/zoom × 1080/zoom)
@@ -63,7 +79,7 @@ namespace MemoryLabyrinth.Map
         readonly MapGenerator generator = new MapGenerator();
 
         /// <summary>스테이지 표 기본값이 바뀔 때마다 올린다. 씬에 저장된 값이 이보다 옛날이면 자동으로 기본값으로 되돌린다.</summary>
-        const int StagesVersion = 4;
+        const int StagesVersion = 11;
         [SerializeField, HideInInspector] int stagesVersion;
 
         void Start()
@@ -94,8 +110,13 @@ namespace MemoryLabyrinth.Map
             if (kb.tKey.wasPressedThisFrame) { useTiles = !useTiles; if (map != null) Draw(); }
             if (kb.gKey.wasPressedThisFrame) { showSlotGrid = !showSlotGrid; if (map != null) Draw(); }
             if (kb.oKey.wasPressedThisFrame) { showObjectSlots = !showObjectSlots; if (map != null) Draw(); }
-            if (kb.fKey.wasPressedThisFrame && map != null) FitCamera();
+            if (kb.fKey.wasPressedThisFrame && map != null && !playMode) FitCamera();
+            if (kb.pKey.wasPressedThisFrame) SetPlayMode(!playMode);
+            if (playMode && kb.leftBracketKey.wasPressedThisFrame && visionSize > 1) { visionSize--; ApplyVision(); }
+            if (playMode && kb.rightBracketKey.wasPressedThisFrame && visionSize < 13) { visionSize++; ApplyVision(); }
+            if (kb.vKey.wasPressedThisFrame && playMode) { useVisionFog = !useVisionFog; if (fog != null) fog.gameObject.SetActive(useVisionFog); }
             UpdateCameraControls(kb);
+            if (playMode) UpdatePlayCamera();
 
             Key[] digitKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
             for (int i = 0; i < digitKeys.Length && i < stages.Count; i++)
@@ -117,23 +138,7 @@ namespace MemoryLabyrinth.Map
             if (fixedSeed != 0) lastSeed = fixedSeed;
             else if (newSeed || lastSeed == 0) lastSeed = Random.Range(1, int.MaxValue);
 
-            var shapes = new List<RoomShape>();
-            foreach (var t in roomTemplates)
-            {
-                if (t == null) continue;
-                var shape = t.ToShape();
-                if (shape != null) shapes.Add(shape);
-                else Debug.LogWarning($"[MapGen] 템플릿 '{t.name}' 레이아웃을 읽을 수 없음");
-            }
-
-            RoomShape startShape = null;
-            if (startRoomTemplate != null)
-            {
-                startShape = startRoomTemplate.ToShape();
-                if (startShape == null) Debug.LogWarning($"[MapGen] 시작 방 템플릿 '{startRoomTemplate.name}' 레이아웃을 읽을 수 없음");
-            }
-
-            map = generator.Generate(settings, shapes, lastSeed, startShape);
+            map = generator.Generate(settings, lastSeed);
             lastAttempts = generator.LastAttempts;
             if (map == null)
             {
@@ -143,10 +148,98 @@ namespace MemoryLabyrinth.Map
             }
 
             Debug.Log($"[MapGen] {settings.label} seed={lastSeed} rooms={map.Rooms.Count} " +
-                      $"deadEndRooms={map.Rooms.FindAll(r => r.IsDeadEnd).Count} " +
+                      $"deadEndRooms={map.Rooms.FindAll(r => r.IsDeadEnd).Count} junctions={map.Junctions.Count} " +
                       $"shortest={map.ShortestPath} attempts={lastAttempts}");
             Draw();
-            FitCamera();
+            if (playMode) SpawnPlayer(); else FitCamera();
+        }
+
+        // ───────────── 플레이 테스트 ─────────────
+
+        void SetPlayMode(bool on)
+        {
+            playMode = on;
+            if (on && map != null) SpawnPlayer();
+            else
+            {
+                DespawnPlayer();
+                if (map != null) FitCamera();
+            }
+        }
+
+        void SpawnPlayer()
+        {
+            DespawnPlayer();
+            if (map == null) return;
+            var origin = new Vector3(-map.Width * cellSize * 0.5f, -map.Height * cellSize * 0.5f, 0);
+
+            fog = new GameObject("VisionFog").AddComponent<VisionFog>();
+            fog.transform.SetParent(transform, false);
+            fog.size = visionSize;
+            fog.roomDim = roomDarkness;
+            fog.Init(map, origin, cellSize);
+            fog.gameObject.SetActive(useVisionFog);
+
+            player = new GameObject("Player (임시)").AddComponent<GridPlayer>();
+            player.transform.SetParent(transform, false);
+            player.CellChanged += c =>
+            {
+                if (fog != null) fog.SetPlayerCell(c);
+                if (tileRenderer != null) tileRenderer.UpdateDoors(c); // 지나가는 출입구 문 열기
+            };
+            player.GoalReached += () => playMessage = $"GOAL!  steps {player.Steps}  (shortest {map.ShortestPath})   R: new map";
+            playMessage = "";
+            player.Init(map, CellCenter);
+
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                cam.backgroundColor = Color.black;
+                var target = PlayCameraTarget();
+                cam.transform.position = new Vector3(target.x, target.y, -10);
+                var ppc = cam.GetComponent<PixelPerfectCamera>();
+                zoom = playZoom;
+                if (ppc != null) ApplyZoom(ppc);
+            }
+            camVelocity = Vector3.zero;
+        }
+
+        void ApplyVision()
+        {
+            if (fog == null || player == null) return;
+            fog.size = visionSize;
+            fog.roomDim = roomDarkness;
+            fog.SetPlayerCell(player.Cell);
+        }
+
+        void DespawnPlayer()
+        {
+            if (tileRenderer != null) tileRenderer.CloseAllDoors();
+            if (player != null) Destroy(player.gameObject);
+            if (fog != null) Destroy(fog.gameObject);
+            player = null;
+            fog = null;
+            playMessage = "";
+        }
+
+        /// <summary>방 안이면 방 가운데(벽 포함), 복도면 플레이어를 따라간다.</summary>
+        Vector3 PlayCameraTarget()
+        {
+            var room = map.RoomAt(player.Cell);
+            if (room == null) return player.transform.position;
+            var b = room.Bounds;
+            float ox = -map.Width * cellSize * 0.5f, oy = -map.Height * cellSize * 0.5f;
+            // 북쪽 벽 그림이 높아서 반 칸 위로
+            return new Vector3(ox + b.center.x * cellSize, oy + (b.center.y + 0.5f) * cellSize, 0);
+        }
+
+        void UpdatePlayCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null || player == null) return;
+            var target = PlayCameraTarget();
+            target.z = -10;
+            cam.transform.position = Vector3.SmoothDamp(cam.transform.position, target, ref camVelocity, cameraSmoothTime);
         }
 
         // ───────────── 그리기 ─────────────
@@ -222,16 +315,25 @@ namespace MemoryLabyrinth.Map
                 }
         }
 
-        /// <summary>오브젝트 후보 자리를 작은 색 네모로 표시.</summary>
+        /// <summary>오브젝트 후보 자리와 복도 갈림길을 작은 색 표시로 그린다.</summary>
         void DrawObjectSlots()
         {
-            float size = cellSize * 0.3f;
             foreach (var slot in map.ObjectSlots)
             {
-                Color c = slot.Type == SlotType.CorridorStraight ? new Color(0.95f, 0.25f, 0.25f, 0.85f)
-                        : slot.Type == SlotType.Doorway ? new Color(0.7f, 0.35f, 0.95f, 0.85f)
-                        : new Color(0.35f, 0.85f, 0.95f, 0.85f);
-                DrawRect("Slot", CellCenter(slot.Cell), new Vector2(size, size), c, 6);
+                if (slot.Type == SlotType.RoomFloor)
+                    DrawRect("Slot Floor", CellCenter(slot.Cell), new Vector2(cellSize * 0.12f, cellSize * 0.12f), new Color(0.95f, 0.3f, 0.3f, 0.7f), 6);
+                else
+                {
+                    var c = slot.Type == SlotType.Doorway ? new Color(0.7f, 0.35f, 0.95f, 0.85f) : new Color(0.35f, 0.85f, 0.95f, 0.85f);
+                    DrawRect("Slot", CellCenter(slot.Cell), new Vector2(cellSize * 0.3f, cellSize * 0.3f), c, 6);
+                }
+            }
+            // 갈림길: 주황 마름모 크기로 종류 구분 (ㅏ자 작게, T자 중간, 다갈래 크게)
+            foreach (var j in map.Junctions)
+            {
+                float size = j.Type == JunctionType.Side ? 0.3f : j.Type == JunctionType.T ? 0.42f : 0.55f;
+                var go = DrawRect("Junction " + j.Type, CellCenter(j.Cell), new Vector2(cellSize * size, cellSize * size), new Color(1f, 0.6f, 0.15f, 0.9f), 7);
+                go.transform.localRotation = Quaternion.Euler(0, 0, 45);
             }
         }
 
@@ -279,7 +381,7 @@ namespace MemoryLabyrinth.Map
             return new Vector3(ox + (c.x + 0.5f) * cellSize, oy + (c.y + 0.5f) * cellSize, 0);
         }
 
-        void DrawRect(string objName, Vector3 pos, Vector2 size, Color color, int order)
+        GameObject DrawRect(string objName, Vector3 pos, Vector2 size, Color color, int order)
         {
             var go = new GameObject(objName);
             go.transform.SetParent(drawRoot, false);
@@ -289,6 +391,7 @@ namespace MemoryLabyrinth.Map
             sr.sprite = square;
             sr.color = color;
             sr.sortingOrder = order;
+            return go;
         }
 
         static Sprite CreateSquareSprite()
@@ -337,7 +440,7 @@ namespace MemoryLabyrinth.Map
             if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) move.x += 1;
             if (kb.sKey.isPressed || kb.downArrowKey.isPressed) move.y -= 1;
             if (kb.wKey.isPressed || kb.upArrowKey.isPressed) move.y += 1;
-            if (move != Vector2.zero)
+            if (move != Vector2.zero && !playMode)
                 cam.transform.position += (Vector3)(move.normalized * panSpeed * Time.deltaTime / Mathf.Max(1, zoom));
 
             var mouse = Mouse.current;
@@ -358,14 +461,24 @@ namespace MemoryLabyrinth.Map
             style.normal.textColor = Color.white;
 
             string info = map == null
-                ? $"{s.label}  slots {s.slotCols}x{s.slotRows}  FAILED (seed {lastSeed})\n{generator.LastFailReason}"
-                : $"{s.label}  slots {s.slotCols}x{s.slotRows}  ({map.Width}x{map.Height} cells)  seed {lastSeed}\n" +
+                ? $"{s.label}  max {s.maxWidth}x{s.maxHeight}  FAILED (seed {lastSeed})\n{generator.LastFailReason}"
+                : $"{s.label}  rooms {s.minRooms}-{s.maxRooms}  ({map.Width}x{map.Height} cells)  seed {lastSeed}\n" +
                   $"rooms {map.Rooms.Count}  dead-end rooms {map.Rooms.FindAll(r => r.IsDeadEnd).Count}  " +
-                  $"branch rooms {map.Rooms.FindAll(r => r.Degree >= 3).Count}\n" +
+                  $"junctions side {map.Junctions.FindAll(j => j.Type == JunctionType.Side).Count} " +
+                  $"/ T {map.Junctions.FindAll(j => j.Type == JunctionType.T).Count} " +
+                  $"/ multi {map.Junctions.FindAll(j => j.Type == JunctionType.Multi).Count}\n" +
                   $"shortest path {map.ShortestPath}  attempts {lastAttempts}";
             GUI.Label(new UnityEngine.Rect(12, 8, 900, 120), info, style);
-            GUI.Label(new UnityEngine.Rect(12, Screen.height - 34, 900, 30),
-                "R: regen  Space: redraw  1-7: stage  T: tiles/flat  G: grid  O: object slots  WASD: pan  Wheel: zoom  F: fit", style);
+            if (playMode)
+            {
+                if (player != null)
+                    GUI.Label(new UnityEngine.Rect(12, 96, 900, 30), $"PLAY  vision {visionSize}x{visionSize}  steps {player.Steps}   {playMessage}", style);
+                GUI.Label(new UnityEngine.Rect(12, Screen.height - 34, 1200, 30),
+                    "PLAY  WASD/Arrows: move  [ ]: vision size  V: vision on/off  Wheel: zoom  R: new map  P: back to map view", style);
+            }
+            else
+                GUI.Label(new UnityEngine.Rect(12, Screen.height - 34, 1200, 30),
+                    "R: regen  Space: redraw  1-7: stage  T: tiles/flat  G: grid  O: object slots  WASD: pan  Wheel: zoom  F: fit  P: play", style);
         }
     }
 }

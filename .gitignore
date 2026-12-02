@@ -70,3 +70,6 @@ Thumbs.db
 # 외부 에셋 (라이선스상 재배포 불가 — 저장소에 올리지 않음)
 /[Aa]ssets/[Aa]rt/dark_dungeon_v1.0/
 /[Aa]ssets/[Aa]rt/dark_dungeon_v1.0.meta
+
+# Claude 작업용 폴더
+/Claude outputs/

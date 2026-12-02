@@ -17,6 +17,10 @@ namespace MemoryLabyrinth.Map
 
         public static Vector2Int Offset(this Dir d) => offsets[(int)d];
         public static Dir Opposite(this Dir d) => (Dir)(((int)d + 2) % 4);
+        /// <summary>왼쪽으로 90도 (북 → 서).</summary>
+        public static Dir Left(this Dir d) => (Dir)(((int)d + 3) % 4);
+        /// <summary>오른쪽으로 90도 (북 → 동).</summary>
+        public static Dir Right(this Dir d) => (Dir)(((int)d + 1) % 4);
     }
 
     /// <summary>
@@ -34,15 +38,17 @@ namespace MemoryLabyrinth.Map
         public DoorSlot(Vector2Int cell, Dir dir) { Cell = cell; Dir = dir; }
     }
 
-    /// <summary>오브젝트를 놓을 수 있는 자리 종류.</summary>
+    /// <summary>
+    /// 오브젝트를 놓을 수 있는 자리 종류. 오브젝트는 방 안에만 놓는다 (복도·갈림길에는 놓지 않음).
+    /// </summary>
     public enum SlotType
     {
-        /// <summary>방 출입구 바로 바깥 통로 칸 (철창·문 후보)</summary>
+        /// <summary>방 바닥 (가시·일방통행 턱·레버 후보). 출입구 칸과 시작·도착 칸은 제외</summary>
+        RoomFloor,
+        /// <summary>방 출입구 칸, 방 안쪽 (철창 후보)</summary>
         Doorway,
-        /// <summary>통로의 곧은 구간 가운데 (가시·일방통행 턱 후보)</summary>
-        CorridorStraight,
-        /// <summary>곁가지 막다른 끝 (기억의 조각 후보)</summary>
-        DeadEnd,
+        /// <summary>출입구가 1개뿐인 막다른 방의 가운데 (기억의 조각 후보)</summary>
+        DeadEndRoom,
     }
 
     /// <summary>오브젝트 후보 자리.</summary>
@@ -50,8 +56,39 @@ namespace MemoryLabyrinth.Map
     {
         public SlotType Type;
         public Vector2Int Cell;
-        /// <summary>Doorway: 방에서 통로로 나가는 방향 / CorridorStraight: 통로가 뻗은 축(North 또는 East)</summary>
+        /// <summary>Doorway: 방에서 복도로 나가는 방향</summary>
         public Dir Dir;
+        /// <summary>자리가 속한 방</summary>
+        public int RoomId;
+    }
+
+    /// <summary>복도 갈림길 종류 (회의 그림 기준).</summary>
+    /// <summary>방 가구 종류 (벽가에 놓여 지나갈 수 없는 칸).</summary>
+    public enum DecorKind { Crates, Barrels, Pots, Bookshelf, WeaponRack, Cabinet }
+
+    /// <summary>방 안 가구 하나 (이 칸은 장애물이 된다).</summary>
+    public class Decor
+    {
+        public Vector2Int Cell;
+        public DecorKind Kind;
+        public int RoomId;
+    }
+
+    public enum JunctionType
+    {
+        /// <summary>ㅏ자: 복도가 계속 이어지고 옆으로 한 갈래</summary>
+        Side,
+        /// <summary>T자: 들어온 복도가 양옆 두 갈래로 나뉨 (직진 없음)</summary>
+        T,
+        /// <summary>다갈래: 한 지점에서 세 갈래 이상</summary>
+        Multi,
+    }
+
+    /// <summary>복도 갈림길 하나.</summary>
+    public struct Junction
+    {
+        public Vector2Int Cell;
+        public JunctionType Type;
     }
 
     /// <summary>맵에 배치된 방 하나.</summary>
@@ -94,10 +131,10 @@ namespace MemoryLabyrinth.Map
 
         public readonly List<PlacedRoom> Rooms = new List<PlacedRoom>();
 
-        /// <summary>곁가지 막다른 끝 칸들.</summary>
-        public readonly List<Vector2Int> BranchEnds = new List<Vector2Int>();
-        /// <summary>곁가지에 속한 통로 칸들.</summary>
-        public readonly HashSet<Vector2Int> BranchCells = new HashSet<Vector2Int>();
+        /// <summary>복도 갈림길들. 갈라진 길은 모두 방으로 이어진다.</summary>
+        /// <summary>방 가구 (장애물 칸).</summary>
+        public readonly List<Decor> Decors = new List<Decor>();
+        public readonly List<Junction> Junctions = new List<Junction>();
         /// <summary>오브젝트 후보 자리 (생성 마지막에 계산).</summary>
         public readonly List<ObjectSlot> ObjectSlots = new List<ObjectSlot>();
 
@@ -230,17 +267,61 @@ namespace MemoryLabyrinth.Map
             return dist;
         }
 
-        /// <summary>통로 칸 중 한 방향만 열린 칸(막다른 길 끝) 목록.</summary>
-        public List<Vector2Int> CorridorDeadEnds()
+        /// <summary>
+        /// 칸이 속한 방 (방 바닥·장애물 칸이면 방 Id, 복도나 벽이면 -1).
+        /// 카메라가 "지금 방 안인지 복도인지" 판단할 때 쓴다.
+        /// </summary>
+        public PlacedRoom RoomAt(Vector2Int c)
         {
-            var list = new List<Vector2Int>();
-            for (int x = 0; x < Width; x++)
-                for (int y = 0; y < Height; y++)
+            int id = RoomIdAt(c);
+            return id >= 0 ? Rooms[id] : null;
+        }
+
+        /// <summary>
+        /// 영역 rect만 잘라낸 새 맵 (좌표는 rect 왼쪽 아래가 0,0). 방·시작·도착 정보도 옮긴다.
+        /// 갈림길·오브젝트 후보는 옮기지 않는다 (자른 뒤에 계산).
+        /// </summary>
+        public MapData Cropped(RectInt rect)
+        {
+            var off = new Vector2Int(rect.x, rect.y);
+            var m = new MapData(rect.width, rect.height)
+            {
+                StartRoomId = StartRoomId, GoalRoomId = GoalRoomId, Seed = Seed,
+                SlotCols = SlotCols, SlotRows = SlotRows, SlotSize = SlotSize,
+                Start = Start - off, Goal = Goal - off, ShortestPath = ShortestPath,
+            };
+            for (int x = 0; x < rect.width; x++)
+                for (int y = 0; y < rect.height; y++)
+                {
+                    var src = new Vector2Int(x, y) + off;
+                    if (!InBounds(src)) continue;
+                    m.kinds[x, y] = kinds[src.x, src.y];
+                    m.roomIds[x, y] = roomIds[src.x, src.y];
+                }
+            for (int x = 0; x < rect.width; x++)
+                for (int y = 0; y < rect.height; y++)
                 {
                     var c = new Vector2Int(x, y);
-                    if (GetKind(c) == CellKind.Corridor && OpenSides(c) == 1) list.Add(c);
+                    var src = c + off;
+                    if (!InBounds(src)) continue;
+                    if (!HasWall(src, Dir.North)) m.SetWall(c, Dir.North, false);
+                    if (!HasWall(src, Dir.East)) m.SetWall(c, Dir.East, false);
                 }
-            return list;
+            foreach (var r in Rooms)
+            {
+                var n = new PlacedRoom
+                {
+                    Id = r.Id, TemplateName = r.TemplateName, Slot = r.Slot,
+                    Bounds = new RectInt(r.Bounds.x - off.x, r.Bounds.y - off.y, r.Bounds.width, r.Bounds.height),
+                    MarkedStart = r.MarkedStart.HasValue ? r.MarkedStart.Value - off : (Vector2Int?)null,
+                };
+                foreach (var c in r.Cells) n.Cells.Add(c - off);
+                foreach (var c in r.Obstacles) n.Obstacles.Add(c - off);
+                foreach (var d in r.DoorSlots) n.DoorSlots.Add(new DoorSlot(d.Cell - off, d.Dir));
+                foreach (var d in r.Doors) n.Doors.Add(new DoorSlot(d.Cell - off, d.Dir));
+                m.Rooms.Add(n);
+            }
+            return m;
         }
 
         /// <summary>통로 칸 중 3방향 이상 열린 칸(갈림길) 수.</summary>

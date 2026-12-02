@@ -28,11 +28,19 @@ AI 학습 기반 미로 탈출 게임
 ```
 Assets/
 ├─ Art/            외부 아트 에셋 (저장소 미포함)
-├─ MapTemplates/   방 템플릿 (RoomTemplate 에셋)
 ├─ Scenes/         MapGenTest, SampleScene
-├─ Scripts/Map/    맵 생성 (MapGenerator, MapData, MapTileRenderer 등)
+├─ Scripts/Map/    맵 생성·그리기 (MapGenerator, MapData, StageMapSettings, MapTileRenderer, RoomDoor 등)
+├─ Scripts/Play/   플레이 테스트 (GridPlayer 임시 캐릭터, VisionFog 시야)
 └─ Settings/       URP / Input System 설정
 ```
+
+## MapGenTest 조작
+| 키 | 동작 |
+|---|---|
+| R / Space | 새 맵 / 다시 그리기 |
+| 1~7 | 스테이지 선택 |
+| T / G / O | 타일·단색 전환 / 격자 / 오브젝트 후보·갈림길 표시 |
+| P | 플레이 테스트 켜기·끄기 (WASD 이동, `[` `]` 시야 크기, V 시야 끄기) |
 
 ## 크레딧
 - Tileset: [Dark Dungeon](https://brullov.itch.io/dark-dungeon) by brullov

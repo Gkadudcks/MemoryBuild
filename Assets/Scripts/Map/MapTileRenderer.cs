@@ -40,7 +40,20 @@ namespace MemoryLabyrinth.Map
         public Sprite doorwayRightUpper;
         public Sprite doorwayRightLower;
 
-        [Header("곁가지 끝에 놓을 물건 (나중에 기억의 조각 자리)")]
+        [Header("방 꾸미기 (그림은 장식 타일셋에서 잘라 씀)")]
+        [Tooltip("방 북쪽 벽에 횃불")]
+        public bool drawWallTorches = true;
+        [Tooltip("방 가운데에 깔개를 깔 확률")]
+        [Range(0, 1)] public float rugChance = 0.6f;
+
+        [Header("방 출입구 문 (모든 출입구에 문을 단다)")]
+        public bool drawRoomDoors = true;
+        [Tooltip("앞에서 본 문 (북·남 출입구에 두 짝으로). 비우면 장식 타일셋의 나무 문(왼쪽 위 16×32)을 쓴다")]
+        public Sprite roomDoorFront;
+        [Tooltip("옆에서 본 문 (동·서 출입구). 비우면 장식 타일셋의 문짝 옆면(16×32)을 쓴다")]
+        public Sprite roomDoorSide;
+
+        [Header("막다른 방 가운데에 놓을 물건 (나중에 기억의 조각 자리)")]
         public Sprite deadEndMarker;
 
         [Header("장애물 소품 (상자·통·항아리 등, 피벗은 발밑)")]
@@ -198,29 +211,18 @@ namespace MemoryLabyrinth.Map
                     }
                 }
 
-            // 곁가지 끝 표시 물건
-            foreach (var e in map.BranchEnds)
-                AddSprite("Dead End Marker", deadEndMarker, origin + new Vector3(e.x * 2 + 1f, e.y * 2 + 0.5f, 0), 2);
-
-            // 장애물: 칸의 타일 4자리 중 몇 곳에 소품을 놓는다
-            if (props != null && props.Length > 0)
+            // 막다른 방 가운데 표시 물건 (나중에 기억의 조각 자리)
+            foreach (var slot in map.ObjectSlots)
             {
-                foreach (var room in map.Rooms)
-                    foreach (var c in room.Obstacles)
-                    {
-                        var spots = new List<Vector2Int> { new Vector2Int(0, 0), new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(1, 1) };
-                        int n = Mathf.Clamp(rng.Next(propsPerObstacle.x, propsPerObstacle.y + 1), 1, 4);
-                        for (int k = 0; k < n; k++)
-                        {
-                            int pick = rng.Next(spots.Count);
-                            var spot = spots[pick];
-                            spots.RemoveAt(pick);
-                            // 피벗이 발밑이므로 타일 아래쪽 가운데에 놓는다. 위쪽 줄이 뒤에 그려지도록 정렬
-                            var pos = origin + new Vector3(c.x * 2 + spot.x + 0.5f, c.y * 2 + spot.y + 0.1f, 0);
-                            AddSprite("Prop", props[rng.Next(props.Length)], pos, 2 + (1 - spot.y));
-                        }
-                    }
+                if (slot.Type != SlotType.DeadEndRoom) continue;
+                var e = slot.Cell;
+                AddSprite("Dead End Marker", deadEndMarker, origin + new Vector3(e.x * 2 + 1f, e.y * 2 + 0.5f, 0), 2);
             }
+
+            // 방 꾸미기: 가구(장애물 칸) · 깔개 · 벽 횃불
+            DrawRoomDecor(map, origin, rng);
+
+            if (drawRoomDoors) DrawRoomDoors(map, origin);
 
             // 도착 문: 칸 가운데에 세로 2타일
             var goalCenter = origin + new Vector3(map.Goal.x * 2 + 1f, map.Goal.y * 2 + 1f, 0);
@@ -230,6 +232,7 @@ namespace MemoryLabyrinth.Map
 
         public void Clear()
         {
+            Doors.Clear();
             if (floorMap != null) floorMap.ClearAllTiles();
             if (wallMap != null) wallMap.ClearAllTiles();
             if (objectRoot != null)
@@ -281,7 +284,7 @@ namespace MemoryLabyrinth.Map
             tm.SetTile(new Vector3Int(tx, ty, 0), tile);
         }
 
-        void AddSprite(string objName, Sprite sprite, Vector3 worldPos, int order)
+        void AddSprite(string objName, Sprite sprite, Vector3 worldPos, int order, bool flipX = false)
         {
             if (sprite == null) return;
             var go = new GameObject(objName);
@@ -290,6 +293,254 @@ namespace MemoryLabyrinth.Map
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.sortingOrder = order;
+            sr.flipX = flipX;
+        }
+
+        /// <summary>
+        /// 모든 방 출입구에 문을 단다. 플레이어가 지나가면 열린다 (UpdateDoors).
+        /// - 북쪽: 벽 문틀 자리에 나무 문 두 짝 (벽에 박힌 문 타일) → 양옆으로 접히며 열림
+        /// - 남쪽: 벽 윗면이 끊긴 칸에 앞에서 본 나무 문 두 짝 → 양옆으로 접히며 열림
+        /// - 동·서: 출입구 바로 바깥에 옆에서 본 문짝 → 위로 들리며 열림
+        /// </summary>
+        void DrawRoomDoors(MapData map, Vector3 origin)
+        {
+            var front = roomDoorFront != null ? roomDoorFront : DecorationSprite(0, 0);
+            var side = roomDoorSide != null ? roomDoorSide : DecorationSprite(1, 0);
+            var folded = new Vector3(0.15f, 1f, 1f);
+            var lifted = new Vector3(1f, 0.15f, 1f);
+            foreach (var room in map.Rooms)
+                foreach (var door in room.Doors)
+                {
+                    var o = door.Outside;
+                    float x0 = origin.x + o.x * 2, y0 = origin.y + o.y * 2; // 바깥 칸 왼쪽 아래
+                    var root = new GameObject($"Room Door {door.Dir} ({o.x},{o.y})");
+                    root.transform.SetParent(objectRoot, false);
+                    var rd = root.AddComponent<RoomDoor>();
+                    rd.Cell = door.Cell;
+                    rd.Outside = o;
+                    rd.Dir = door.Dir;
+                    Doors.Add(rd);
+
+                    switch (door.Dir)
+                    {
+                        case Dir.North:
+                            if (doorUpper == null || doorLower == null) break;
+                            for (int i = 0; i < 2; i++)
+                            {
+                                // 왼쪽 짝은 왼쪽 끝, 오른쪽 짝은 오른쪽 끝이 경첩
+                                var hinge = Hinge(root.transform, new Vector3(x0 + i * 2, y0, 0));
+                                float lx = i == 0 ? 0.5f : -0.5f;
+                                Leaf(hinge, doorLower, new Vector3(lx, 0.5f, 0), i == 1);
+                                Leaf(hinge, doorUpper, new Vector3(lx, 1.5f, 0), i == 1);
+                                rd.AddLeaf(hinge, folded);
+                            }
+                            break;
+                        case Dir.South:
+                            if (front == null) break;
+                            for (int i = 0; i < 2; i++)
+                            {
+                                var hinge = Hinge(root.transform, new Vector3(x0 + i * 2, y0, 0));
+                                Leaf(hinge, front, new Vector3(i == 0 ? 0.5f : -0.5f, 0, 0), i == 1);
+                                rd.AddLeaf(hinge, folded);
+                            }
+                            break;
+                        case Dir.East:
+                        case Dir.West:
+                            if (side == null) break;
+                            {
+                                float x = door.Dir == Dir.East ? x0 + 0.4f : x0 + 1.6f;
+                                var hinge = Hinge(root.transform, new Vector3(x, y0 + 2, 0)); // 위쪽이 경첩
+                                Leaf(hinge, side, new Vector3(0, -2, 0), door.Dir == Dir.West);
+                                rd.AddLeaf(hinge, lifted);
+                            }
+                            break;
+                    }
+                }
+        }
+
+        /// <summary>방 출입구 문들 (그릴 때마다 새로 만듦).</summary>
+        public readonly List<RoomDoor> Doors = new List<RoomDoor>();
+
+        /// <summary>플레이어가 c 칸에 들어왔을 때 호출 → 근처 문을 열고 나머지는 닫는다.</summary>
+        public void UpdateDoors(Vector2Int c)
+        {
+            foreach (var d in Doors) if (d != null) d.OnPlayerCell(c);
+        }
+
+        /// <summary>모든 문을 바로 닫힌 상태로.</summary>
+        public void CloseAllDoors()
+        {
+            foreach (var d in Doors) if (d != null) d.ResetClosed();
+        }
+
+        static Transform Hinge(Transform parent, Vector3 worldPos)
+        {
+            var go = new GameObject("Hinge");
+            go.transform.SetParent(parent, false);
+            go.transform.position = worldPos;
+            return go.transform;
+        }
+
+        static void Leaf(Transform hinge, Sprite sprite, Vector3 localPos, bool flipX)
+        {
+            var go = new GameObject("Leaf");
+            go.transform.SetParent(hinge, false);
+            go.transform.localPosition = localPos;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = 3;
+            sr.flipX = flipX;
+        }
+
+        // ───────────── 방 꾸미기 ─────────────
+
+        void DrawRoomDecor(MapData map, Vector3 origin, System.Random rng)
+        {
+            var decorAt = new Dictionary<Vector2Int, Decor>();
+            foreach (var d in map.Decors) decorAt[d.Cell] = d;
+
+            foreach (var room in map.Rooms)
+            {
+                // 가구
+                foreach (var c in room.Obstacles)
+                {
+                    var b0 = origin + new Vector3(c.x * 2, c.y * 2, 0); // 칸 왼쪽 아래
+                    if (decorAt.TryGetValue(c, out var decor)) DrawFurniture(decor.Kind, b0, rng);
+                    else DrawCrates(b0, rng);
+                }
+
+                var b = room.Bounds;
+                // 깔개: 방 가운데, 방 모양에 맞춰 가로/세로
+                if (rng.NextDouble() < rugChance)
+                {
+                    bool wide = b.width >= b.height;
+                    int color = rng.Next(3);
+                    Sprite rug = wide
+                        ? Deco(new[] { "rugBH", "rugGH", "rugRH" }[color], new[] { 224, 272, 224 }[color], new[] { 128, 128, 160 }[color], 48, 32, new Vector2(0.5f, 0.5f))
+                        : Deco(new[] { "rugBV", "rugRV", "rugGV" }[color], new[] { 224, 256, 288 }[color], 80, 32, 48, new Vector2(0.5f, 0.5f));
+                    AddSprite("Rug", rug, origin + new Vector3(b.center.x * 2, b.center.y * 2, 0), 1);
+                }
+
+                // 벽 횃불: 북쪽 벽 앞면에 고르게, 북쪽 출입구 문틀 근처는 비움
+                if (drawWallTorches)
+                {
+                    var frames = TorchFrames();
+                    var skip = new HashSet<int>();
+                    foreach (var door in room.Doors)
+                        if (door.Dir == Dir.North)
+                            for (int t = door.Cell.x * 2 - 1; t <= door.Cell.x * 2 + 2; t++) skip.Add(t);
+                    int tiles = b.width * 2;
+                    int count = Mathf.Max(1, tiles / 5);
+                    for (int k = 0; k < count; k++)
+                    {
+                        int tx = b.xMin * 2 + Mathf.RoundToInt((k + 0.5f) * tiles / count - 0.5f);
+                        if (skip.Contains(tx)) continue;
+                        var go = AddSpriteGO("Wall Torch", frames[0], origin + new Vector3(tx + 0.5f, b.yMax * 2 + 0.3f, 0), 3);
+                        var fb = go.AddComponent<SpriteFlipbook>();
+                        fb.frames = frames;
+                    }
+                }
+            }
+        }
+
+        void DrawFurniture(DecorKind kind, Vector3 b0, System.Random rng)
+        {
+            switch (kind)
+            {
+                case DecorKind.Bookshelf:
+                    AddSprite("Bookshelf", rng.Next(2) == 0 ? Deco("bookA", 0, 128, 32, 32) : Deco("bookB", 32, 128, 32, 32), b0 + new Vector3(1f, 0.05f, 0), 2);
+                    break;
+                case DecorKind.WeaponRack:
+                    AddSprite("Weapon Rack", Deco("rack", 176, 116, 32, 32), b0 + new Vector3(1f, 0.2f, 0), 2);
+                    break;
+                case DecorKind.Cabinet:
+                    AddSprite("Cabinet", Deco("cabinet", 144, 156, 16, 20), b0 + new Vector3(0.6f, 0.6f, 0), 2);
+                    AddSprite("Pot", Deco("pot", 192, 156, 16, 20), b0 + new Vector3(1.45f, 0.4f, 0), 3);
+                    break;
+                case DecorKind.Barrels:
+                    Cluster(b0, rng, Deco("barrel", 160, 156, 16, 20), Deco("barrelOpen", 176, 156, 16, 20), "Barrel");
+                    break;
+                case DecorKind.Pots:
+                    Cluster(b0, rng, Deco("pot", 192, 156, 16, 20), Deco("potGray", 208, 156, 16, 20), "Pot");
+                    break;
+                default:
+                    DrawCrates(b0, rng);
+                    break;
+            }
+        }
+
+        /// <summary>칸 하나에 작은 소품 2~3개 (뒤쪽 둘 + 앞쪽 하나).</summary>
+        void Cluster(Vector3 b0, System.Random rng, Sprite a, Sprite b, string name)
+        {
+            var spots = new[] { new Vector3(0.55f, 0.95f, 0), new Vector3(1.45f, 0.95f, 0), new Vector3(1.0f, 0.2f, 0) };
+            int n = rng.Next(2, 4);
+            for (int i = 0; i < n; i++)
+                AddSprite(name, rng.Next(2) == 0 ? a : b, b0 + spots[i], i < 2 ? 2 : 3);
+        }
+
+        /// <summary>예전 방식: 상자 소품을 칸의 타일 자리 몇 곳에.</summary>
+        void DrawCrates(Vector3 b0, System.Random rng)
+        {
+            if (props == null || props.Length == 0) return;
+            var spots = new List<Vector2Int> { new Vector2Int(0, 0), new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(1, 1) };
+            int n = Mathf.Clamp(rng.Next(propsPerObstacle.x, propsPerObstacle.y + 1), 1, 4);
+            for (int k = 0; k < n; k++)
+            {
+                int pick = rng.Next(spots.Count);
+                var spot = spots[pick];
+                spots.RemoveAt(pick);
+                AddSprite("Prop", props[rng.Next(props.Length)], b0 + new Vector3(spot.x + 0.5f, spot.y + 0.1f, 0), 2 + (1 - spot.y));
+            }
+        }
+
+        Sprite[] torchFrames;
+        Sprite[] TorchFrames()
+        {
+            if (torchFrames != null && torchFrames.Length > 0 && torchFrames[0] != null) return torchFrames;
+            torchFrames = new Sprite[6];
+            for (int i = 0; i < 6; i++) torchFrames[i] = Deco("torch" + i, 80 + i * 16, 120, 16, 28);
+            return torchFrames;
+        }
+
+        readonly Dictionary<string, Sprite> decoSprites = new Dictionary<string, Sprite>();
+
+        /// <summary>장식 타일셋에서 (x, 위에서 y, w, h) 픽셀 영역을 스프라이트로 (기본 피벗: 발밑 가운데).</summary>
+        Sprite Deco(string key, int x, int yTop, int w, int h, Vector2? pivot = null)
+        {
+            if (decoSprites.TryGetValue(key, out var cached) && cached != null) return cached;
+            if (props == null || props.Length == 0 || props[0] == null) return null;
+            var tex = props[0].texture;
+            var sprite = Sprite.Create(tex, new Rect(x, tex.height - yTop - h, w, h), pivot ?? new Vector2(0.5f, 0f), 16f);
+            sprite.name = "deco_" + key;
+            decoSprites[key] = sprite;
+            return sprite;
+        }
+
+        GameObject AddSpriteGO(string objName, Sprite sprite, Vector3 worldPos, int order)
+        {
+            var go = new GameObject(objName);
+            go.transform.SetParent(objectRoot, false);
+            go.transform.position = worldPos;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = order;
+            return go;
+        }
+
+        readonly Dictionary<int, Sprite> decoCache = new Dictionary<int, Sprite>();
+
+        /// <summary>장식 타일셋(소품 스프라이트의 텍스처)에서 (col, row) 위치의 16×32 조각을 발밑 피벗 스프라이트로 만든다.</summary>
+        Sprite DecorationSprite(int col, int row)
+        {
+            int key = col * 100 + row;
+            if (decoCache.TryGetValue(key, out var cached)) return cached;
+            if (props == null || props.Length == 0 || props[0] == null) return null;
+            var tex = props[0].texture;
+            var rect = new Rect(col * 16, tex.height - (row + 2) * 16, 16, 32);
+            var sprite = Sprite.Create(tex, rect, new Vector2(0.5f, 0f), 16f);
+            sprite.name = $"deco_door_{col}_{row}";
+            decoCache[key] = sprite;
+            return sprite;
         }
 
         static int PickIndex(Sprite[] list, float plainChance, System.Random rng)
