@@ -162,7 +162,8 @@ namespace TeachAI.Bridge
                 var startRoom = md.Rooms[md.StartRoomId];
                 var others = md.Rooms.Where(r => r.Id != md.StartRoomId).OrderBy(_ => rng.Next()).ToList();
 
-                var spots = md.BranchEnds.OrderBy(_ => rng.Next()).Take(3).ToList();
+                // 맵 생성기 개편(12/2): 곁가지 끝(BranchEnds) 대신 막다른 방 가운데 자리
+                var spots = md.ObjectSlots.Where(s => s.Type == SlotType.DeadEndRoom).Select(s => s.Cell).OrderBy(_ => rng.Next()).Take(3).ToList();
                 foreach (var r in others) { if (spots.Count >= 3) break; spots.Add(Pick(r.Cells.Where(c => !spots.Contains(c)))); }
                 foreach (var c in spots.Take(3)) Put(c, ObjectKind.Fragment, 0);
 
@@ -174,14 +175,10 @@ namespace TeachAI.Bridge
                 }
                 Put(Pick((others.Count > 0 ? others[0] : startRoom).Cells), ObjectKind.Lever, 2);
 
-                var straights = md.ObjectSlots.Where(s => s.Type == SlotType.CorridorStraight && !used.Contains(s.Cell)).OrderBy(_ => rng.Next()).ToList();
-                foreach (var s in straights.Take(2)) Put(s.Cell, ObjectKind.Spike, 0);
-                if (straights.Count > 2)
-                {
-                    var ow = straights[2];
-                    int axis = (int)ow.Dir; // North 또는 East
-                    Put(ow.Cell, ObjectKind.OneWay, rng.Next(2) == 0 ? axis : (axis + 2) % 4);
-                }
+                // 맵 생성기 개편(12/2): 오브젝트는 방 안에만 → 복도 곧은 구간(CorridorStraight) 대신 방 바닥 자리
+                var floors = md.ObjectSlots.Where(s => s.Type == SlotType.RoomFloor && !used.Contains(s.Cell)).OrderBy(_ => rng.Next()).ToList();
+                foreach (var s in floors.Take(2)) Put(s.Cell, ObjectKind.Spike, 0);
+                if (floors.Count > 2) Put(floors[2].Cell, ObjectKind.OneWay, rng.Next(4));
                 if (others.Count > 1) Put(Pick(others[1].Cells), ObjectKind.Laser, rng.Next(4));
                 return list;
             }

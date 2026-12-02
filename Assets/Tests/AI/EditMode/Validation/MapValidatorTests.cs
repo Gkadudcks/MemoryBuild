@@ -130,7 +130,7 @@ namespace TeachAI.Core.Tests.Validation
                 "*..*E"));
 
             Assert.That(Codes(r), Does.Contain(ValidationCode.TrapState));
-            Assert.That(Codes(r), Does.Not.Contain(ValidationCode.Unsolvable));
+            Assert.That(Codes(r), Has.No.Member(ValidationCode.Unsolvable));
             var trap = r.Errors.First(e => e.Code == ValidationCode.TrapState);
             Assert.That(trap.Pos, Is.EqualTo(new Pos(3, 0)));
         }
@@ -157,7 +157,7 @@ namespace TeachAI.Core.Tests.Validation
                 "*...*",
                 "###.E"));
 
-            Assert.That(Codes(r), Does.Not.Contain(ValidationCode.TrapState));
+            Assert.That(Codes(r), Has.No.Member(ValidationCode.TrapState));
         }
 
         [Test, Property("Spec", "VAL-07")]
@@ -171,7 +171,7 @@ namespace TeachAI.Core.Tests.Validation
             };
 
             foreach (var rows in maps)
-                Assert.That(Codes(MapValidator.Validate(GridMap.Parse(rows))), Does.Not.Contain(ValidationCode.TruthAgentFails),
+                Assert.That(Codes(MapValidator.Validate(GridMap.Parse(rows))), Has.No.Member(ValidationCode.TruthAgentFails),
                     string.Join("/", rows));
         }
 

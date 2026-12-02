@@ -11,9 +11,6 @@ namespace TeachAI.Bridge.EditorTools
     /// </summary>
     public static class IntegrationCheckMenu
     {
-        const string TemplateFolder = "Assets/MapTemplates";
-        const string StartTemplateName = "Room_Start";
-
         [MenuItem("Tools/TeachAI/통합 검사 (시드 20개)")]
         static void RunQuick() { Run(20); }
 
@@ -22,20 +19,10 @@ namespace TeachAI.Bridge.EditorTools
 
         static void Run(int seeds)
         {
-            var shapes = new List<RoomShape>();
-            RoomShape start = null;
-            foreach (var guid in AssetDatabase.FindAssets("t:RoomTemplate", new[] { TemplateFolder }))
-            {
-                var t = AssetDatabase.LoadAssetAtPath<RoomTemplate>(AssetDatabase.GUIDToAssetPath(guid));
-                var shape = t != null ? t.ToShape() : null;
-                if (shape == null) { Debug.LogWarning("[TeachAI] 템플릿을 읽을 수 없음: " + AssetDatabase.GUIDToAssetPath(guid)); continue; }
-                if (t.name == StartTemplateName) start = shape; else shapes.Add(shape);
-            }
-            if (shapes.Count == 0) { Debug.LogError("[TeachAI] " + TemplateFolder + " 에 방 템플릿이 없음"); return; }
-
+            // 맵 생성기 개편(12/2): 방 템플릿이 없어지고 방은 모두 직사각형 → 템플릿 읽기 제거
             var results = new List<IntegrationResult>();
             int genFail;
-            try { genFail = Collect(shapes, start, seeds, results); }
+            try { genFail = Collect(seeds, results); }
             finally { EditorUtility.ClearProgressBar(); }
 
             if (results.Count == 0) { Debug.LogError("[TeachAI] 만든 맵이 없음 (생성 실패 " + genFail + ")"); return; }
@@ -45,7 +32,7 @@ namespace TeachAI.Bridge.EditorTools
         }
 
         /// <summary>맵을 만들어 검사하고 결과를 results 에 더한다. 생성 실패 수를 돌려준다. 취소하면 거기까지만.</summary>
-        static int Collect(List<RoomShape> shapes, RoomShape start, int seeds, List<IntegrationResult> results)
+        static int Collect(int seeds, List<IntegrationResult> results)
         {
             var stages = StageMapSettings.Defaults();
             int total = stages.Length * seeds, done = 0, genFail = 0;
@@ -57,7 +44,7 @@ namespace TeachAI.Bridge.EditorTools
                         Debug.LogWarning("[TeachAI] 통합 검사 취소됨 — 여기까지 결과만 요약");
                         return genFail;
                     }
-                    var md = new MapGenerator().Generate(settings, shapes, seed, start);
+                    var md = new MapGenerator().Generate(settings, seed);
                     if (md == null) { genFail++; continue; }
                     results.Add(IntegrationCheck.Check(md, settings.label));
                 }
