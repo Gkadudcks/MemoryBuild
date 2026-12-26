@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
 using MemoryLabyrinth.Play;
+using TeachAI.Bridge;
 
 namespace MemoryLabyrinth.Map
 {
@@ -54,8 +55,14 @@ namespace MemoryLabyrinth.Map
 
         [Header("플레이 테스트 (P 키)")]
         public bool playMode = false;
-        [Tooltip("플레이 중 카메라 배율 (Pixel Perfect 정수 배율)")]
-        [Range(1, 6)] public int playZoom = 4;
+        [Tooltip("오브젝트 타이머: 가시·포탑은 플레이어 움직임과 상관없이 이 시간(초)대로 돈다")]
+        public ObjectTimers objectTimers = new ObjectTimers();
+        [Tooltip("방 안: 방(벽 포함) 둘레에 남길 여백 (칸)")]
+        public float playRoomMargin = 1f;
+        [Tooltip("복도: 화면 세로에 보이는 칸 수")]
+        public float playCorridorCells = 9f;
+        [Tooltip("확대·축소가 따라가는 시간 (작을수록 빠름)")]
+        public float zoomSmoothTime = 0.25f;
         [Tooltip("카메라가 목표를 따라가는 시간 (작을수록 빠름)")]
         public float cameraSmoothTime = 0.18f;
         [Tooltip("시야 가림막 사용")]
@@ -71,15 +78,26 @@ namespace MemoryLabyrinth.Map
         string playMessage = "";
 
         MapData map;
-        int zoom = 1; // Pixel Perfect Camera 배율 (1920/zoom × 1080/zoom)
+        // 확대 단계. 1 이상은 Pixel Perfect Camera 정수 배율(화면 픽셀 = 그림 픽셀 × 배율),
+        // 1 미만은 큰 맵 전체를 보기 위한 축소 (그때는 Pixel Perfect 를 끄고 직교 크기로 맞춤).
+        static readonly float[] ZoomLevels = { 0.25f, 0.5f, 1f, 2f, 3f, 4f, 5f, 6f };
+        int zoomIndex = 2;
+        float zoom => ZoomLevels[zoomIndex];
+        Vector2Int lastScreen;
         int lastSeed;
+        long lastGenMs;
         int lastAttempts;
         Transform drawRoot;
         Sprite square;
         readonly MapGenerator generator = new MapGenerator();
+        MapObjectView objectView;
+
+        [Header("오브젝트")]
+        [Tooltip("AI 쪽 맵 검사기(MapValidator)로 풀 수 있는 맵인지 확인하고, 통과 못 하면 다시 만든다")]
+        public bool validateWithAI = true;
 
         /// <summary>스테이지 표 기본값이 바뀔 때마다 올린다. 씬에 저장된 값이 이보다 옛날이면 자동으로 기본값으로 되돌린다.</summary>
-        const int StagesVersion = 11;
+        const int StagesVersion = 13;
         [SerializeField, HideInInspector] int stagesVersion;
 
         void Start()
@@ -117,6 +135,7 @@ namespace MemoryLabyrinth.Map
             if (kb.vKey.wasPressedThisFrame && playMode) { useVisionFog = !useVisionFog; if (fog != null) fog.gameObject.SetActive(useVisionFog); }
             UpdateCameraControls(kb);
             if (playMode) UpdatePlayCamera();
+            else if (objectView != null && map != null) objectView.ApplyTime(Time.time, objectTimers); // 맵 보기에서도 가시·포탑이 돈다
 
             Key[] digitKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
             for (int i = 0; i < digitKeys.Length && i < stages.Count; i++)
@@ -138,7 +157,10 @@ namespace MemoryLabyrinth.Map
             if (fixedSeed != 0) lastSeed = fixedSeed;
             else if (newSeed || lastSeed == 0) lastSeed = Random.Range(1, int.MaxValue);
 
+            generator.Validator = validateWithAI ? StageMapCheck.Validate : (System.Func<MapData, string>)null;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             map = generator.Generate(settings, lastSeed);
+            lastGenMs = sw.ElapsedMilliseconds;
             lastAttempts = generator.LastAttempts;
             if (map == null)
             {
@@ -149,7 +171,7 @@ namespace MemoryLabyrinth.Map
 
             Debug.Log($"[MapGen] {settings.label} seed={lastSeed} rooms={map.Rooms.Count} " +
                       $"deadEndRooms={map.Rooms.FindAll(r => r.IsDeadEnd).Count} junctions={map.Junctions.Count} " +
-                      $"shortest={map.ShortestPath} attempts={lastAttempts}");
+                      $"shortest={map.ShortestPath} attempts={lastAttempts} objects={map.Objects.Count} time={lastGenMs}ms");
             Draw();
             if (playMode) SpawnPlayer(); else FitCamera();
         }
@@ -181,6 +203,7 @@ namespace MemoryLabyrinth.Map
             fog.gameObject.SetActive(useVisionFog);
 
             player = new GameObject("Player (임시)").AddComponent<GridPlayer>();
+            player.timers = objectTimers;
             player.transform.SetParent(transform, false);
             player.CellChanged += c =>
             {
@@ -188,6 +211,16 @@ namespace MemoryLabyrinth.Map
                 if (tileRenderer != null) tileRenderer.UpdateDoors(c); // 지나가는 출입구 문 열기
             };
             player.GoalReached += () => playMessage = $"GOAL!  steps {player.Steps}  (shortest {map.ShortestPath})   R: new map";
+            player.StateChanged += st =>
+            {
+                if (objectView != null) objectView.ApplyState(st.Levers, st.Fragments);
+            };
+            player.TimeChanged += t =>
+            {
+                if (objectView != null) objectView.ApplyTime(t, objectTimers);
+            };
+            player.Died += () => playMessage = "죽었다! 시작 지점에서 다시...";
+            player.BlockedReason += why => { if (!string.IsNullOrEmpty(why)) playMessage = why; };
             playMessage = "";
             player.Init(map, CellCenter);
 
@@ -197,9 +230,13 @@ namespace MemoryLabyrinth.Map
                 cam.backgroundColor = Color.black;
                 var target = PlayCameraTarget();
                 cam.transform.position = new Vector3(target.x, target.y, -10);
+                // 플레이 중에는 Pixel Perfect 를 끄고 직교 크기로 방·복도에 맞춰 확대한다.
+                // (예전 정수 배율 방식은 Game 창이 작으면 배율이 1로 떨어져 확대가 안 됐다)
                 var ppc = cam.GetComponent<PixelPerfectCamera>();
-                zoom = playZoom;
-                if (ppc != null) ApplyZoom(ppc);
+                if (ppc != null) ppc.enabled = false;
+                cam.orthographic = true;
+                cam.orthographicSize = PlayCameraSize(cam);
+                sizeVelocity = 0f;
             }
             camVelocity = Vector3.zero;
         }
@@ -217,6 +254,7 @@ namespace MemoryLabyrinth.Map
             if (tileRenderer != null) tileRenderer.CloseAllDoors();
             if (player != null) Destroy(player.gameObject);
             if (fog != null) Destroy(fog.gameObject);
+            if (objectView != null && map != null) objectView.ApplyState(0, 0);
             player = null;
             fog = null;
             playMessage = "";
@@ -233,6 +271,25 @@ namespace MemoryLabyrinth.Map
             return new Vector3(ox + b.center.x * cellSize, oy + (b.center.y + 0.5f) * cellSize, 0);
         }
 
+        float sizeVelocity;
+
+        /// <summary>방 안이면 방 전체(벽 + 여백)가 화면에 꽉 차게, 복도면 세로 playCorridorCells 칸이 보이게.</summary>
+        float PlayCameraSize(Camera cam)
+        {
+            float aspect = Mathf.Max(0.1f, cam.aspect);
+            float size;
+            var room = map.RoomAt(player.Cell);
+            if (room != null)
+            {
+                var b = room.Bounds;
+                float w = (b.width + 2 + playRoomMargin * 2) * cellSize;   // 좌우 벽 포함
+                float h = (b.height + 3 + playRoomMargin * 2) * cellSize;  // 위 벽이 높아서 한 칸 더
+                size = Mathf.Max(h * 0.5f, w * 0.5f / aspect);
+            }
+            else size = playCorridorCells * cellSize * 0.5f;
+            return size;
+        }
+
         void UpdatePlayCamera()
         {
             var cam = Camera.main;
@@ -240,6 +297,7 @@ namespace MemoryLabyrinth.Map
             var target = PlayCameraTarget();
             target.z = -10;
             cam.transform.position = Vector3.SmoothDamp(cam.transform.position, target, ref camVelocity, cameraSmoothTime);
+            cam.orthographicSize = Mathf.SmoothDamp(cam.orthographicSize, PlayCameraSize(cam), ref sizeVelocity, zoomSmoothTime);
         }
 
         // ───────────── 그리기 ─────────────
@@ -258,6 +316,17 @@ namespace MemoryLabyrinth.Map
                 tileRenderer.Render(map, origin, lastSeed);
             }
             else if (tileRenderer != null) tileRenderer.SetVisible(false);
+
+            // 게임 오브젝트 (가시·포탑·일방통행·레버·철창·조각·흔적)
+            if (objectView == null) objectView = GetComponent<MapObjectView>();
+            if (objectView == null) objectView = gameObject.AddComponent<MapObjectView>();
+            {
+                var origin = new Vector3(-map.Width * cellSize * 0.5f, -map.Height * cellSize * 0.5f, 0);
+                Texture2D floorTex = tileRenderer != null && tileRenderer.floors != null && tileRenderer.floors.Length > 0 && tileRenderer.floors[0] != null ? tileRenderer.floors[0].texture : null;
+                Texture2D decoTex = tileRenderer != null && tileRenderer.props != null && tileRenderer.props.Length > 0 && tileRenderer.props[0] != null ? tileRenderer.props[0].texture : null;
+                Texture2D wallTex = tileRenderer != null && tileRenderer.wallTop != null && tileRenderer.wallTop.Length > 0 && tileRenderer.wallTop[0] != null ? tileRenderer.wallTop[0].texture : null;
+                objectView.Build(map, origin, floorTex, decoTex, wallTex);
+            }
 
             if (!tiles) DrawFlat();
 
@@ -413,20 +482,40 @@ namespace MemoryLabyrinth.Map
             cam.transform.position = new Vector3(0, 0, -10);
             cam.backgroundColor = Color.black; // 벽 바깥 어둠과 맞춤
             var ppc = cam.GetComponent<PixelPerfectCamera>();
-            if (ppc == null) return;
+            int ppu = ppc != null ? ppc.assetsPPU : 16;
 
-            int cellPx = Mathf.RoundToInt(cellSize * ppc.assetsPPU);
+            // 지금 Game 화면 크기에 맵 전체가 들어가는 가장 큰 단계
+            int cellPx = Mathf.RoundToInt(cellSize * ppu);
             int needW = (map.Width + 2) * cellPx, needH = (map.Height + 2) * cellPx;
-            zoom = 1;
-            for (int k = 6; k >= 1; k--)
-                if (needW * k <= 1920 && needH * k <= 1080) { zoom = k; break; }
-            ApplyZoom(ppc);
+            zoomIndex = 0;
+            for (int i = ZoomLevels.Length - 1; i >= 0; i--)
+                if (needW * ZoomLevels[i] <= Screen.width && needH * ZoomLevels[i] <= Screen.height) { zoomIndex = i; break; }
+            ApplyZoom();
         }
 
-        void ApplyZoom(PixelPerfectCamera ppc)
+        /// <summary>
+        /// 확대 단계 적용. 예전에는 기준 해상도를 1920×1080 으로 고정해서, Game 창이 작으면
+        /// 배율을 바꿔도 화면이 그대로였다 (휠 확대가 안 되는 것처럼 보임). 이제 실제 화면 크기 기준.
+        /// </summary>
+        void ApplyZoom()
         {
-            ppc.refResolutionX = 1920 / zoom;
-            ppc.refResolutionY = 1080 / zoom;
+            var cam = Camera.main;
+            if (cam == null) return;
+            var ppc = cam.GetComponent<PixelPerfectCamera>();
+            int ppu = ppc != null ? ppc.assetsPPU : 16;
+            lastScreen = new Vector2Int(Screen.width, Screen.height);
+            if (zoom >= 1f && ppc != null)
+            {
+                ppc.enabled = true;
+                ppc.refResolutionX = Mathf.Max(2, Mathf.FloorToInt(Screen.width / zoom) & ~1);
+                ppc.refResolutionY = Mathf.Max(2, Mathf.FloorToInt(Screen.height / zoom) & ~1);
+            }
+            else
+            {
+                if (ppc != null) ppc.enabled = false;
+                cam.orthographic = true;
+                cam.orthographicSize = Screen.height / (2f * ppu * zoom);
+            }
         }
 
         /// <summary>WASD·방향키로 이동, 마우스 휠로 정수 배율 확대·축소.</summary>
@@ -443,15 +532,20 @@ namespace MemoryLabyrinth.Map
             if (move != Vector2.zero && !playMode)
                 cam.transform.position += (Vector3)(move.normalized * panSpeed * Time.deltaTime / Mathf.Max(1, zoom));
 
+            // Game 창 크기가 바뀌면 같은 배율로 다시 맞춤 (맵 보기에서만)
+            if (!playMode && (Screen.width != lastScreen.x || Screen.height != lastScreen.y)) ApplyZoom();
+
             var mouse = Mouse.current;
-            var ppc = cam.GetComponent<PixelPerfectCamera>();
-            if (mouse == null || ppc == null) return;
+            if (mouse == null) return;
             float scroll = mouse.scroll.ReadValue().y;
-            if (scroll > 0.01f && zoom < 6) { zoom++; ApplyZoom(ppc); }
-            else if (scroll < -0.01f && zoom > 1) { zoom--; ApplyZoom(ppc); }
+            if (playMode) return; // 플레이 중에는 카메라가 방·복도에 맞춰 알아서 확대한다 (휠 없음)
+            if (scroll > 0.01f && zoomIndex < ZoomLevels.Length - 1) { zoomIndex++; ApplyZoom(); }
+            else if (scroll < -0.01f && zoomIndex > 0) { zoomIndex--; ApplyZoom(); }
         }
 
         // ───────────── 정보 표시 ─────────────
+
+        static int Bits(int v) { int n = 0; while (v != 0) { n += v & 1; v >>= 1; } return n; }
 
         void OnGUI()
         {
@@ -467,14 +561,19 @@ namespace MemoryLabyrinth.Map
                   $"junctions side {map.Junctions.FindAll(j => j.Type == JunctionType.Side).Count} " +
                   $"/ T {map.Junctions.FindAll(j => j.Type == JunctionType.T).Count} " +
                   $"/ multi {map.Junctions.FindAll(j => j.Type == JunctionType.Multi).Count}\n" +
-                  $"shortest path {map.ShortestPath}  attempts {lastAttempts}";
+                  $"shortest path {map.ShortestPath}  attempts {lastAttempts}  ({lastGenMs}ms)  " +
+                  $"objects: spike {map.Objects.FindAll(o => o.Kind == MapObjectKind.Spike).Count} / turret {map.Objects.FindAll(o => o.Kind == MapObjectKind.Laser).Count} " +
+                  $"/ one-way {map.Objects.FindAll(o => o.Kind == MapObjectKind.OneWay).Count} / lever {map.Objects.FindAll(o => o.Kind == MapObjectKind.Lever).Count} " +
+                  $"/ fragment {map.Objects.FindAll(o => o.Kind == MapObjectKind.Fragment).Count}";
             GUI.Label(new UnityEngine.Rect(12, 8, 900, 120), info, style);
             if (playMode)
             {
                 if (player != null)
-                    GUI.Label(new UnityEngine.Rect(12, 96, 900, 30), $"PLAY  vision {visionSize}x{visionSize}  steps {player.Steps}   {playMessage}", style);
+                    GUI.Label(new UnityEngine.Rect(12, 96, 900, 30), $"PLAY  vision {visionSize}x{visionSize}  steps {player.Steps}" +
+                        (player.Rules != null ? $"  time {player.WorldTime:0.0}s  fragments {Bits(player.State.Fragments)}/{player.Rules.Fragments.Count}" : "") +
+                        $"   {playMessage}", style);
                 GUI.Label(new UnityEngine.Rect(12, Screen.height - 34, 1200, 30),
-                    "PLAY  WASD/Arrows: move  [ ]: vision size  V: vision on/off  Wheel: zoom  R: new map  P: back to map view", style);
+                    "PLAY  WASD/Arrows: move  [ ]: vision size  V: vision on/off  R: new map  P: back to map view", style);
             }
             else
                 GUI.Label(new UnityEngine.Rect(12, Screen.height - 34, 1200, 30),

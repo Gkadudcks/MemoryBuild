@@ -43,8 +43,6 @@ namespace MemoryLabyrinth.Map
         [Header("방 꾸미기 (그림은 장식 타일셋에서 잘라 씀)")]
         [Tooltip("방 북쪽 벽에 횃불")]
         public bool drawWallTorches = true;
-        [Tooltip("방 가운데에 깔개를 깔 확률")]
-        [Range(0, 1)] public float rugChance = 0.6f;
 
         [Header("방 출입구 문 (모든 출입구에 문을 단다)")]
         public bool drawRoomDoors = true;
@@ -85,7 +83,11 @@ namespace MemoryLabyrinth.Map
             grid.transform.position = origin;
             var rng = new System.Random(seed);
 
-            bool FloorCell(int cx, int cy) => map.IsGround(new Vector2Int(cx, cy));
+            // 구조물(미로 벽, 포탑 엄폐물) 칸은 바닥이 아니라 벽으로 그린다 → 이웃한 구조물끼리 벽 타일이 이어진다
+            var structCells = new HashSet<Vector2Int>();
+            foreach (var d in map.Decors)
+                if (d.Kind == DecorKind.Pillar || d.Kind == DecorKind.LowWall) structCells.Add(d.Cell);
+            bool FloorCell(int cx, int cy) => map.IsGround(new Vector2Int(cx, cy)) && !structCells.Contains(new Vector2Int(cx, cy));
             bool FrontCell(int cx, int cy) => !FloorCell(cx, cy) && FloorCell(cx, cy - 1);
 
             int minC = -padding, maxCx = map.Width - 1 + padding, maxCy = map.Height - 1 + padding;
@@ -124,31 +126,13 @@ namespace MemoryLabyrinth.Map
                 return false;
             }
 
-            // 검은 어둠 = 바닥에서 먼 벽 윗면 타일 중, 맵 바깥 테두리에서 "먼 타일끼리만" 이어서 닿는 것.
-            // 방 사이에 갇힌 벽 덩어리 안쪽은 바깥과 이어져 있어도 판석으로 채워져 구멍처럼 보이지 않는다.
+            // 검은 어둠 = 바닥에서 2타일보다 먼 벽 윗면 타일 전부. 방·복도 둘레에만 판석 테두리가 남고,
+            // 방 사이 빈 공간은 판석으로 꽉 채우지 않고 어둡게 둔다.
             int tMin = 2 * minC, tMaxX = 2 * maxCx + 1, tMaxY = 2 * maxCy + 1;
             var dark = new HashSet<Vector2Int>();
-            var stack = new Stack<Vector2Int>();
-            bool DarkCandidate(int tx, int ty) => KindAt(tx, ty) == TileKind.Top && !NearGround(tx, ty);
             for (int tx = tMin; tx <= tMaxX; tx++)
                 for (int ty = tMin; ty <= tMaxY; ty++)
-                    if ((tx == tMin || ty == tMin || tx == tMaxX || ty == tMaxY) && DarkCandidate(tx, ty))
-                    {
-                        var t0 = new Vector2Int(tx, ty);
-                        if (dark.Add(t0)) stack.Push(t0);
-                    }
-            while (stack.Count > 0)
-            {
-                var t = stack.Pop();
-                foreach (var d in DirUtil.All)
-                {
-                    var n = t + d.Offset();
-                    if (n.x < tMin || n.y < tMin || n.x > tMaxX || n.y > tMaxY) continue;
-                    if (dark.Contains(n) || !DarkCandidate(n.x, n.y)) continue;
-                    dark.Add(n);
-                    stack.Push(n);
-                }
-            }
+                    if (KindAt(tx, ty) == TileKind.Top && !NearGround(tx, ty)) dark.Add(new Vector2Int(tx, ty));
 
             for (int cx = minC; cx <= maxCx; cx++)
                 for (int cy = minC; cy <= maxCy; cy++)
@@ -211,15 +195,9 @@ namespace MemoryLabyrinth.Map
                     }
                 }
 
-            // 막다른 방 가운데 표시 물건 (나중에 기억의 조각 자리)
-            foreach (var slot in map.ObjectSlots)
-            {
-                if (slot.Type != SlotType.DeadEndRoom) continue;
-                var e = slot.Cell;
-                AddSprite("Dead End Marker", deadEndMarker, origin + new Vector3(e.x * 2 + 1f, e.y * 2 + 0.5f, 0), 2);
-            }
+            // (막다른 방 가운데 상자 표시는 없앴다: 이제 그 자리에는 진짜 기억의 조각이 놓인다)
 
-            // 방 꾸미기: 가구(장애물 칸) · 깔개 · 벽 횃불
+            // 방 꾸미기: 가구(장애물 칸) · 벽 횃불
             DrawRoomDecor(map, origin, rng);
 
             if (drawRoomDoors) DrawRoomDoors(map, origin);
@@ -312,6 +290,8 @@ namespace MemoryLabyrinth.Map
                 foreach (var door in room.Doors)
                 {
                     var o = door.Outside;
+                    var obj = map.ObjectAt(o);
+                    if (obj.HasValue && obj.Value.Kind == MapObjectKind.Door) continue; // 철창이 이 문 자리를 대신함 (MapObjectView)
                     float x0 = origin.x + o.x * 2, y0 = origin.y + o.y * 2; // 바깥 칸 왼쪽 아래
                     var root = new GameObject($"Room Door {door.Dir} ({o.x},{o.y})");
                     root.transform.SetParent(objectRoot, false);
@@ -406,20 +386,11 @@ namespace MemoryLabyrinth.Map
                 {
                     var b0 = origin + new Vector3(c.x * 2, c.y * 2, 0); // 칸 왼쪽 아래
                     if (decorAt.TryGetValue(c, out var decor)) DrawFurniture(decor.Kind, b0, rng);
-                    else DrawCrates(b0, rng);
+                    else DrawFurniture(DecorKind.Crates, b0, rng);
                 }
 
                 var b = room.Bounds;
-                // 깔개: 방 가운데, 방 모양에 맞춰 가로/세로
-                if (rng.NextDouble() < rugChance)
-                {
-                    bool wide = b.width >= b.height;
-                    int color = rng.Next(3);
-                    Sprite rug = wide
-                        ? Deco(new[] { "rugBH", "rugGH", "rugRH" }[color], new[] { 224, 272, 224 }[color], new[] { 128, 128, 160 }[color], 48, 32, new Vector2(0.5f, 0.5f))
-                        : Deco(new[] { "rugBV", "rugRV", "rugGV" }[color], new[] { 224, 256, 288 }[color], 80, 32, 48, new Vector2(0.5f, 0.5f));
-                    AddSprite("Rug", rug, origin + new Vector3(b.center.x * 2, b.center.y * 2, 0), 1);
-                }
+                // (깔개는 없앰: 방 가운데 바닥에 무늬가 있으면 오브젝트처럼 보여서 헷갈림)
 
                 // 벽 횃불: 북쪽 벽 앞면에 고르게, 북쪽 출입구 문틀 근처는 비움
                 if (drawWallTorches)
@@ -439,6 +410,19 @@ namespace MemoryLabyrinth.Map
                         var fb = go.AddComponent<SpriteFlipbook>();
                         fb.frames = frames;
                     }
+
+                    // 횃불 사이에 창살 창문 (벽 타일셋 6~7줄의 아치 창문). 가끔 불빛이 새는 창문.
+                    var winDark = WallSprite("windowDark", 128, 85, 16, 20);
+                    var winLit = WallSprite("windowLit", 144, 85, 16, 23);
+                    if (winDark != null && count >= 2 && rng.Next(3) > 0)
+                        for (int k = 0; k < count - 1; k++)
+                        {
+                            int tx = b.xMin * 2 + Mathf.RoundToInt((k + 1f) * tiles / count - 0.5f);
+                            if (skip.Contains(tx) || skip.Contains(tx + 1)) continue;
+                            var w = rng.Next(4) == 0 ? winLit : winDark;
+                            // 창문 윗변 = 북쪽 벽 앞면 윗변에서 5픽셀 아래
+                            AddSprite("Wall Window", w, origin + new Vector3(tx + 0.5f, b.yMax * 2 + 2f - 5f / 16f, 0), 2);
+                        }
                 }
             }
         }
@@ -457,43 +441,129 @@ namespace MemoryLabyrinth.Map
                     AddSprite("Cabinet", Deco("cabinet", 144, 156, 16, 20), b0 + new Vector3(0.6f, 0.6f, 0), 2);
                     AddSprite("Pot", Deco("pot", 192, 156, 16, 20), b0 + new Vector3(1.45f, 0.4f, 0), 3);
                     break;
+                case DecorKind.Pillar:
+                case DecorKind.LowWall:
+                    break; // 구조물은 벽 타일맵에 벽으로 그려짐 (Render 의 structCells)
                 case DecorKind.Barrels:
-                    Cluster(b0, rng, Deco("barrel", 160, 156, 16, 20), Deco("barrelOpen", 176, 156, 16, 20), "Barrel");
+                    // 술통 2~3개를 칸 안에 모아 둠 (뒤쪽 것 먼저)
+                    AddSprite("Barrel", Deco("barrel", 160, 156, 16, 20), b0 + new Vector3(0.55f, 0.75f, 0), 2);
+                    AddSprite("Barrel", Deco("barrelOpen", 176, 156, 16, 20), b0 + new Vector3(1.45f, 0.7f, 0), 2);
+                    if (rng.Next(2) == 0) AddSprite("Barrel", Deco("barrel", 160, 156, 16, 20), b0 + new Vector3(1f, 0.1f, 0), 3);
                     break;
                 case DecorKind.Pots:
-                    Cluster(b0, rng, Deco("pot", 192, 156, 16, 20), Deco("potGray", 208, 156, 16, 20), "Pot");
+                    AddSprite("Pot", Deco("pot", 192, 156, 16, 20), b0 + new Vector3(0.6f, 0.7f, 0), 2);
+                    AddSprite("Pot", Deco("potGray", 208, 156, 16, 20), b0 + new Vector3(1.4f, 0.55f, 0), 2);
+                    if (rng.Next(2) == 0) AddSprite("Pot", Deco("potSmall", 81, 170, 14, 22), b0 + new Vector3(0.9f, 0.05f, 0), 3);
                     break;
-                default:
-                    DrawCrates(b0, rng);
+                case DecorKind.Chest:
+                    AddSprite("Chest", Deco("chest", 94, 93, 20, 19), b0 + new Vector3(1f, 0.3f, 0), 2);
+                    break;
+                case DecorKind.TorchPillar:
+                {
+                    // 횃불 기둥 (장식 타일셋 3~5줄, 6프레임 불꽃)
+                    var frames = TorchPillarFrames();
+                    var go = AddSpriteGO("Torch Pillar", frames[0], b0 + new Vector3(1f, 0.15f, 0), 3);
+                    go.AddComponent<SpriteFlipbook>().frames = frames;
+                    break;
+                }
+                default: // Crystal, Crates: 굳은 기억 결정
+                    AddSprite("Memory Crystal", CrystalSprite(rng.Next(CrystalLayouts.Length)), b0 + new Vector3(1f, 0.05f, 0), 2, rng.Next(2) == 0);
                     break;
             }
         }
 
-        /// <summary>칸 하나에 작은 소품 2~3개 (뒤쪽 둘 + 앞쪽 하나).</summary>
-        void Cluster(Vector3 b0, System.Random rng, Sprite a, Sprite b, string name)
-        {
-            var spots = new[] { new Vector3(0.55f, 0.95f, 0), new Vector3(1.45f, 0.95f, 0), new Vector3(1.0f, 0.2f, 0) };
-            int n = rng.Next(2, 4);
-            for (int i = 0; i < n; i++)
-                AddSprite(name, rng.Next(2) == 0 ? a : b, b0 + spots[i], i < 2 ? 2 : 3);
-        }
+        // ───────────── 굳은 기억 결정 (방 벽가 장식) ─────────────
+        // 기억의 조각(주울 것)은 밝은 하늘색으로 떠 있고, 장애물 결정은 어두운 보라색으로 바닥에 박혀 있어 구분된다.
 
-        /// <summary>예전 방식: 상자 소품을 칸의 타일 자리 몇 곳에.</summary>
-        void DrawCrates(Vector3 b0, System.Random rng)
+        /// <summary>결정 배치: (가운데 x, 너비, 높이) 픽셀. 칸 하나 = 32×32 픽셀.</summary>
+        static readonly Vector3Int[][] CrystalLayouts =
         {
-            if (props == null || props.Length == 0) return;
-            var spots = new List<Vector2Int> { new Vector2Int(0, 0), new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(1, 1) };
-            int n = Mathf.Clamp(rng.Next(propsPerObstacle.x, propsPerObstacle.y + 1), 1, 4);
-            for (int k = 0; k < n; k++)
+            new[] { new Vector3Int(9, 8, 16), new Vector3Int(24, 8, 19), new Vector3Int(16, 10, 26) },
+            new[] { new Vector3Int(27, 6, 12), new Vector3Int(8, 7, 13), new Vector3Int(14, 9, 22), new Vector3Int(21, 9, 27) },
+            new[] { new Vector3Int(26, 6, 11), new Vector3Int(20, 9, 18), new Vector3Int(10, 10, 24) },
+        };
+        static readonly Sprite[] crystalCache = new Sprite[3];
+
+        static Sprite CrystalSprite(int variant)
+        {
+            if (crystalCache[variant] != null) return crystalCache[variant];
+            const int S = 32;
+            Color32 outline = new Color32(30, 20, 45, 255), dark = new Color32(70, 50, 120, 255), light = new Color32(120, 95, 190, 255);
+            Color32 ridge = new Color32(175, 160, 235, 255), glow = new Color32(150, 225, 255, 255);
+            Color32 rock = new Color32(52, 48, 60, 255), rockDark = new Color32(30, 27, 36, 255);
+            var px = new Color32[S * S];
+
+            // 바닥에 박힌 돌 받침
+            for (int x = 0; x < S; x++)
+                for (int y = 0; y < S; y++)
+                {
+                    float fx = x + 0.5f, fy = y + 0.5f;
+                    float e = Sq((fx - 16) / 14f) + Sq((fy - 3) / 4f);
+                    if (e <= 1f) px[y * S + x] = fy < 1.5f || e > 0.75f ? rockDark : rock;
+                }
+
+            // 결정: 키 큰 것부터 그려서 작은 것이 앞에 오게
+            var layout = (Vector3Int[])CrystalLayouts[variant].Clone();
+            System.Array.Sort(layout, (a, b) => b.z.CompareTo(a.z));
+            foreach (var sh in layout)
             {
-                int pick = rng.Next(spots.Count);
-                var spot = spots[pick];
-                spots.RemoveAt(pick);
-                AddSprite("Prop", props[rng.Next(props.Length)], b0 + new Vector3(spot.x + 0.5f, spot.y + 0.1f, 0), 2 + (1 - spot.y));
+                float cx = sh.x, w = sh.y, h = sh.z;
+                for (int x = 0; x < S; x++)
+                    for (int y = 0; y < S; y++)
+                    {
+                        float fx = x + 0.5f, fy = y + 0.5f;
+                        if (!InShard(fx, fy, cx, w, h)) continue;
+                        bool edge = !InShard(fx + 1, fy, cx, w, h) || !InShard(fx - 1, fy, cx, w, h)
+                                 || !InShard(fx, fy + 1, cx, w, h) || !InShard(fx, fy - 1, cx, w, h);
+                        Color32 c = edge ? outline : Mathf.Abs(fx - cx) < 0.8f ? ridge : fx < cx ? light : dark;
+                        if (!edge && h > 20 && Mathf.Abs(fx - cx) < 0.8f && fy > 3 + h * 0.35f && fy < 3 + h * 0.55f) c = glow; // 안쪽 빛
+                        px[y * S + x] = c;
+                    }
             }
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "MemoryCrystal" + variant };
+            tex.SetPixels32(px);
+            tex.Apply();
+            crystalCache[variant] = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0f), 16f);
+            return crystalCache[variant];
+        }
+
+        static float Sq(float v) => v * v;
+
+        /// <summary>뾰족한 육각 기둥 모양 결정 안인지 (바닥 y=3).</summary>
+        static bool InShard(float x, float y, float cx, float w, float h)
+        {
+            const float y0 = 3f;
+            float hw = w * 0.5f, tip = w * 0.45f;
+            if (y < y0 || y > y0 + h || Mathf.Abs(x - cx) > hw) return false;
+            float top = y0 + h - tip;
+            return y <= top || Mathf.Abs(x - cx) <= hw * (y0 + h - y) / tip;
         }
 
         Sprite[] torchFrames;
+        readonly Dictionary<string, Sprite> wallSprites = new Dictionary<string, Sprite>();
+
+        /// <summary>벽 타일셋에서 (x, 위에서 y, w, h) 영역을 스프라이트로 (피벗: 위 가운데). 벽 스프라이트가 없으면 null.</summary>
+        Sprite WallSprite(string key, int x, int yTop, int w, int h)
+        {
+            if (wallSprites.TryGetValue(key, out var sp)) return sp;
+            var tex = wallTop != null && wallTop.Length > 0 && wallTop[0] != null ? wallTop[0].texture : null;
+            if (tex == null) return null;
+            sp = Sprite.Create(tex, new Rect(x, tex.height - yTop - h, w, h), new Vector2(0.5f, 1f), 16f);
+            sp.texture.filterMode = FilterMode.Point;
+            wallSprites[key] = sp;
+            return sp;
+        }
+
+        Sprite[] torchPillarFrames;
+
+        Sprite[] TorchPillarFrames()
+        {
+            if (torchPillarFrames != null && torchPillarFrames[0] != null) return torchPillarFrames;
+            torchPillarFrames = new Sprite[6];
+            for (int i = 0; i < 6; i++) torchPillarFrames[i] = Deco("torchPillar" + i, 32 + i * 16, 36, 16, 44);
+            return torchPillarFrames;
+        }
+
         Sprite[] TorchFrames()
         {
             if (torchFrames != null && torchFrames.Length > 0 && torchFrames[0] != null) return torchFrames;

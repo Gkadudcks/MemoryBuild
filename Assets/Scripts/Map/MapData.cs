@@ -64,7 +64,33 @@ namespace MemoryLabyrinth.Map
 
     /// <summary>복도 갈림길 종류 (회의 그림 기준).</summary>
     /// <summary>방 가구 종류 (벽가에 놓여 지나갈 수 없는 칸).</summary>
-    public enum DecorKind { Crates, Barrels, Pots, Bookshelf, WeaponRack, Cabinet }
+    public enum DecorKind { Crates, Barrels, Pots, Bookshelf, WeaponRack, Cabinet, Pillar, LowWall, Crystal, Chest, TorchPillar }
+
+    /// <summary>
+    /// 방 하나에 들어가는 장애물 조합 (여러 개를 합칠 수 있음). 예: Spike | Turret = 가시 줄 + 포탑.
+    /// OneWay 가 들어가면 조각 방(막다른 방)을 일방통행 미로로 만들고, 나머지는 함께 넣는 장애물.
+    /// 없으면 지나가는 장애물 방.
+    /// </summary>
+    [System.Flags]
+    public enum RoomFeature { None = 0, Spike = 1, Turret = 2, Lever = 4, OneWay = 8 }
+
+    /// <summary>방 종류. 장애물 방은 안쪽 구조와 장애물이 정해져 있다.</summary>
+    public enum RoomType { Normal, Spike, Turret, OneWay, Lever, Fragment }
+
+    /// <summary>
+    /// 게임 오브젝트 종류. 순서와 Param 뜻은 AI 쪽 TeachAI.Core.ObjectKind와 같다
+    /// (레버·문: 짝 번호 0~2 / 일방통행: 지나갈 수 있는 방향 / 레이저: 0턴 빛줄기 방향 / 그 밖: 0).
+    /// </summary>
+    public enum MapObjectKind { Lever, Door, OneWay, Spike, Laser, Fragment }
+
+    /// <summary>맵 위 오브젝트 하나 (MapData 좌표).</summary>
+    public struct MapObject
+    {
+        public Vector2Int Cell;
+        public MapObjectKind Kind;
+        public int Param;
+        public MapObject(Vector2Int cell, MapObjectKind kind, int param) { Cell = cell; Kind = kind; Param = param; }
+    }
 
     /// <summary>방 안 가구 하나 (이 칸은 장애물이 된다).</summary>
     public class Decor
@@ -108,6 +134,10 @@ namespace MemoryLabyrinth.Map
         public readonly List<DoorSlot> Doors = new List<DoorSlot>();
         /// <summary>템플릿에 'S'로 표시된 시작 칸 (맵 좌표). 없으면 null.</summary>
         public Vector2Int? MarkedStart;
+        /// <summary>방 종류 (장애물 방이면 안쪽 구조·장애물이 정해짐).</summary>
+        public RoomType Type = RoomType.Normal;
+        /// <summary>이 방에 들어간 장애물 조합 (Type 은 대표 하나).</summary>
+        public RoomFeature Features = RoomFeature.None;
 
         public int Degree => Doors.Count;
         public bool IsDeadEnd => Doors.Count == 1;
@@ -132,6 +162,18 @@ namespace MemoryLabyrinth.Map
         public readonly List<PlacedRoom> Rooms = new List<PlacedRoom>();
 
         /// <summary>복도 갈림길들. 갈라진 길은 모두 방으로 이어진다.</summary>
+        /// <summary>게임 오브젝트 (가시·포탑·일방통행·레버·철창·조각).</summary>
+        public readonly List<MapObject> Objects = new List<MapObject>();
+        /// <summary>흔적(발자국) 칸: 갈림길에서 조각까지. 바닥 그림이라 길을 막지 않는다.</summary>
+        public readonly List<Vector2Int> Trail = new List<Vector2Int>();
+
+        /// <summary>c 칸의 오브젝트 (없으면 null).</summary>
+        public MapObject? ObjectAt(Vector2Int c)
+        {
+            foreach (var o in Objects) if (o.Cell == c) return o;
+            return null;
+        }
+
         /// <summary>방 가구 (장애물 칸).</summary>
         public readonly List<Decor> Decors = new List<Decor>();
         public readonly List<Junction> Junctions = new List<Junction>();

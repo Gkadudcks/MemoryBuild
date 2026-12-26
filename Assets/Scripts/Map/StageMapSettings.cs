@@ -53,6 +53,29 @@ namespace MemoryLabyrinth.Map
         [Tooltip("다 만든 뒤 가까운 복도·방끼리 추가로 이어 만드는 고리 수 (길이 다시 합쳐지는 곳)")]
         [Min(0)] public int extraLoops = 0;
 
+        [Header("장애물 방 (방 안 구조와 장애물이 정해진 방)")]
+        [Tooltip("기억의 조각 방 수 (막다른 방 가운데에 조각, 갈림길부터 흔적). AI 엔진은 조각이 정확히 3개여야 검사를 통과함")]
+        [Min(0)] public int fragmentRooms = 0;
+        [Tooltip("장애물 방 구성. 한 줄 = 방 하나, 여러 개를 고르면 한 방에 합쳐짐.\n" +
+                 "Spike = 가시 줄 2~3개, Turret = 가운데 포탑 + 엄폐 벽, Lever = 출구 문 자리 철창 + 방 안 레버,\n" +
+                 "OneWay = 조각 방 하나를 일방통행 미로로 (함께 고른 것은 미로 안에 넣음)")]
+        public RoomFeature[] rooms = new RoomFeature[0];
+        [Tooltip("장애물 방 크기 (가로)")]
+        public Vector2Int bigRoomWidth = new Vector2Int(8, 9);
+        [Tooltip("장애물 방 크기 (세로)")]
+        public Vector2Int bigRoomHeight = new Vector2Int(7, 9);
+
+        /// <summary>지나가는 장애물 방 구성 (일방통행 미로 방 제외).</summary>
+        public System.Collections.Generic.List<RoomFeature> PassRooms =>
+            new System.Collections.Generic.List<RoomFeature>(System.Array.FindAll(rooms ?? new RoomFeature[0], r => r != RoomFeature.None && (r & RoomFeature.OneWay) == 0));
+        /// <summary>일방통행 미로 방 구성.</summary>
+        public System.Collections.Generic.List<RoomFeature> MazeRooms =>
+            new System.Collections.Generic.List<RoomFeature>(System.Array.FindAll(rooms ?? new RoomFeature[0], r => (r & RoomFeature.OneWay) != 0));
+        /// <summary>지나가는 장애물 방 수.</summary>
+        public int ObstacleRooms => PassRooms.Count;
+        /// <summary>큰 방이 필요 없는 지나가는 방 수 (레버만 있는 방).</summary>
+        public int SmallPassRooms => PassRooms.FindAll(r => r == RoomFeature.Lever).Count;
+
         public int MapWidth => maxWidth;
         public int MapHeight => maxHeight;
 
@@ -75,17 +98,31 @@ namespace MemoryLabyrinth.Map
             minMultiJunctions = minMulti;
         }
 
-        /// <summary>임시 스테이지 표. 고리 없음(갈래는 한 길로 들어와 끝에서 나뉨), 다갈래 비중 높게. 방은 적게·크게 (오브젝트 놓을 자리 확보, 5~7 × 4~6칸). 갈림길은 초반 ㅏ자 → 중반 T자 → 후반 다갈래 순으로 섞는다.</summary>
+        /// <summary>
+        /// 임시 스테이지 표. 고리 없음(갈래는 한 길로 들어와 끝에서 나뉨).
+        /// 오브젝트를 하나씩 소개: 2 조각 → 3 가시 → 4 일방통행 미로 → 5 포탑 → 6 레버·철창,
+        /// 최종은 합친 장애물 방들 (가시+포탑, 포탑+레버, 미로+가시)로 어려운 난이도.
+        /// AI 엔진 조건: 조각은 정확히 3개 (스테이지 2부터).
+        /// </summary>
         public static StageMapSettings[] Defaults() => new[]
         {
             //                    label     범위     방 수  갈림확률 ㅏ    T     다갈래 최소갈림 고리
             new StageMapSettings("Stage 1", 16, 14, 1, 1, 0.0f, 0f, 0f, 0f, 0, 0),
-            new StageMapSettings("Stage 2", 28, 18, 2, 2, 0.0f, 0f, 0f, 0f, 0, 0),
-            new StageMapSettings("Stage 3", 30, 24, 3, 3, 0.8f, 1f, 1f, 1f, 1, 0),
-            new StageMapSettings("Stage 4", 34, 26, 3, 4, 0.8f, 1f, 1f, 2f, 1, 0),
-            new StageMapSettings("Stage 5", 38, 28, 4, 4, 0.85f, 1f, 1f, 3f, 1, 0, 1),
-            new StageMapSettings("Stage 6", 40, 30, 4, 5, 0.85f, 1f, 1f, 3f, 2, 0, 1),
-            new StageMapSettings("Final",   44, 32, 5, 6, 0.85f, 1f, 1f, 3f, 2, 0, 1),
+            new StageMapSettings("Stage 2", 48, 36, 5, 6, 0.8f, 1f, 1f, 1f, 1, 0) { fragmentRooms = 3 },
+            new StageMapSettings("Stage 3", 56, 40, 6, 7, 0.8f, 1f, 1f, 2f, 1, 0) { fragmentRooms = 3, rooms = new[] { RoomFeature.Spike } },
+            new StageMapSettings("Stage 4", 56, 40, 6, 7, 0.8f, 1f, 1f, 2f, 1, 0) { fragmentRooms = 3, rooms = new[] { RoomFeature.OneWay } },
+            new StageMapSettings("Stage 5", 56, 40, 6, 7, 0.85f, 1f, 1f, 3f, 1, 0) { fragmentRooms = 3, rooms = new[] { RoomFeature.Turret } },
+            new StageMapSettings("Stage 6", 56, 40, 6, 7, 0.85f, 1f, 1f, 3f, 1, 0) { fragmentRooms = 3, rooms = new[] { RoomFeature.Lever } },
+            new StageMapSettings("Final",   64, 48, 9, 10, 0.85f, 1f, 1f, 3f, 2, 0, 1)
+            {
+                fragmentRooms = 3,
+                rooms = new[]
+                {
+                    RoomFeature.Spike | RoomFeature.Turret,
+                    RoomFeature.Turret | RoomFeature.Lever,
+                    RoomFeature.OneWay | RoomFeature.Spike,
+                },
+            },
         };
     }
 }
