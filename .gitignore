@@ -67,9 +67,12 @@ Thumbs.db
 /[Aa]ssets/[Ss]treamingAssets/aa*
 .utmp/
 
-# 외부 에셋 (라이선스상 재배포 불가 — 저장소에 올리지 않음)
-/[Aa]ssets/[Aa]rt/dark_dungeon_v1.0/
-/[Aa]ssets/[Aa]rt/dark_dungeon_v1.0.meta
+# 외부 에셋 (라이선스상 재배포 불가 — 그림 등 실제 파일은 올리지 않음)
+# 단, .meta(타일 자르기 설정·Unity 고유 번호)는 커밋한다.
+# .meta가 있어야 다른 PC에서 그림만 넣어도 렌더러에 연결된 스프라이트가 그대로 살아난다.
+/[Aa]ssets/[Aa]rt/dark_dungeon_v1.0/**
+!/[Aa]ssets/[Aa]rt/dark_dungeon_v1.0/**/
+!/[Aa]ssets/[Aa]rt/dark_dungeon_v1.0/**/*.meta
 
 # Claude 작업용 폴더
 /Claude outputs/
