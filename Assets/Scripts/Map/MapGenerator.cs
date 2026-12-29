@@ -33,6 +33,14 @@ namespace MemoryLabyrinth.Map
         const int MinLoopDetour = 12;
         /// <summary>일방통행 미로 방: 나오는 길(B)이 들어가는 길(A)보다 마디 몇 개 이상 길어야 하는지 (1마디 = 2칸).</summary>
         const int MazeDetourNodes = 2;
+        /// <summary>통로 일방통행: 새 복도가 붙는 곳이 원래 입구에서 복도로 이만큼 이상 떨어져야 함.</summary>
+        const int OneWayMinDetour = 4;
+        /// <summary>통로 일방통행: 새 복도 길이 범위.</summary>
+        static readonly Vector2Int OneWayLoopLength = new Vector2Int(3, 24);
+        /// <summary>통로 일방통행: 돌아 나오는 길이 원래 입구 쪽보다 이만큼 이상 길어야 함.</summary>
+        const int OneWayDetourMargin = 3;
+        /// <summary>고리 복도가 한 번 꺾일 때 더하는 비용 (클수록 곧게).</summary>
+        const int LoopTurnCost = 4;
         /// <summary>장애물을 합친 방은 보통 장애물 방보다 이만큼 더 크게 (가로·세로).</summary>
         const int ComboRoomExtra = 2;
 
@@ -44,6 +52,11 @@ namespace MemoryLabyrinth.Map
         int targetRooms;
         /// <summary>아직 만들어야 하는 지나가는 방(출입구 2개) 수 — 장애물 방 자리</summary>
         int passNeeded;
+        /// <summary>이번 맵에 넣을 지나가는 장애물 방 / 일방통행 미로 방 (StageMapSettings.Roll 결과).</summary>
+        readonly List<StageMapSettings.PlannedRoom> passPlan = new List<StageMapSettings.PlannedRoom>();
+        readonly List<StageMapSettings.PlannedRoom> mazePlan = new List<StageMapSettings.PlannedRoom>();
+        int SmallPassCount => passPlan.FindAll(r => r.Features == RoomFeature.Lever).Count;
+        int ComboPassCount => passPlan.FindAll(r => FeatureCount(r.Features) >= 2).Count;
         /// <summary>일방통행 미로 방이 될 큰 막다른 방을 몇 개 더 만들어야 하는지.</summary>
         int bigLeafNeeded;
         /// <summary>막다른 방으로 남겨둘 큰 방 (여기서 갈래를 더 뻗지 않음).</summary>
@@ -101,8 +114,10 @@ namespace MemoryLabyrinth.Map
             map = new MapData(s.maxWidth, s.maxHeight);
             undo.Clear();
             junctionCells.Clear();
-            passNeeded = s.ObstacleRooms;
-            bigLeafNeeded = s.MazeRooms.Count;
+            // 방 배치는 오브젝트와 상관없이 먼저 만든다. 오브젝트는 다 만든 뒤 AssignRooms 에서 방 크기·출입구에 맞춰 넣는다
+            passPlan.Clear(); mazePlan.Clear();
+            passNeeded = 0;
+            bigLeafNeeded = 0;
             keepLeaf.Clear();
             leverPairs = 0;
             var area = new Vector2Int(s.roomWidth.y, s.roomHeight.y);
@@ -446,15 +461,12 @@ namespace MemoryLabyrinth.Map
         {
             var doorCell = end + dir.Offset();
             var area = new Vector2Int(s.roomWidth.y, s.roomHeight.y);
-            bool wantPass = passNeeded > 0 && depth < MaxDepth && map.Rooms.Count + pending + 1 <= targetRooms;
-            bool wantBigLeaf = !wantPass && bigLeafNeeded > 0 && depth >= 1 && rng.NextDouble() < 0.6;
+            // 지나가는 방(출입구 2개)은 배치 규칙(확률)으로만 만든다. 오브젝트가 무엇이 들어갈지는 보지 않음
+            bool wantPass = depth < MaxDepth && map.Rooms.Count + pending + 1 <= targetRooms && rng.NextDouble() < s.passRoomChance;
+            bool wantBigLeaf = false;
             for (int tries = 0; tries < 8; tries++)
             {
-                // 지나가는 방 중 가시·포탑용만 큰 방, 레버용은 보통 크기 (passNeeded 가 줄어들며 마지막 leverRooms 개가 레버 몫)
-                bool bigPass = wantPass && passNeeded > s.SmallPassRooms;
-                // 먼저 만드는 지나가는 방부터 합친 방 몫 (passNeeded 가 클 때 = 처음 몇 개)
-                bool comboPass = bigPass && passNeeded > s.ObstacleRooms - s.PassRooms.FindAll(r => FeatureCount(r) >= 2).Count;
-                var shape = comboPass ? PickBigShape(true) : bigPass || wantBigLeaf ? PickBigShape() : PickShape(s, area);
+                var shape = PickShape(s, area); // 모든 방은 같은 규격 (스테이지 방 크기 범위)
                 var slots = new List<DoorSlot>();
                 var local = new RectInt(0, 0, shape.Width, shape.Height);
                 foreach (var d in shape.DoorSlots())
@@ -491,9 +503,6 @@ namespace MemoryLabyrinth.Map
             var lr = new List<Dir> { forward.Left(), forward.Right() };
             Shuffle(lr);
             sides.AddRange(lr);
-            // 레버(철창) 방이 필요하면 위·아래로 나가는 출구를 먼저 (철창 그림은 위·아래 출입구용만 있음)
-            if (s.PassRooms.Exists(r => (r & RoomFeature.Lever) != 0))
-                sides.Sort((a, b) => IsVertical(b).CompareTo(IsVertical(a)));
             foreach (var side in sides)
             {
                 var slots = room.DoorSlots.FindAll(d => d.Dir == side && !IsCornerDoor(room.Bounds, d));
@@ -502,8 +511,7 @@ namespace MemoryLabyrinth.Map
                 {
                     int mark = undo.Count;
                     pending++;
-                    passNeeded--;
-                    undo.Push(() => { pending--; passNeeded++; });
+                    undo.Push(() => { pending--; });
                     if (Branch(slot.Cell, slot.Dir, depth + 1, room, slot)) return;
                     Rollback(mark);
                 }
@@ -515,7 +523,10 @@ namespace MemoryLabyrinth.Map
         RoomShape PickBigShape(bool combo = false)
         {
             int extra = combo ? ComboRoomExtra : 0; // 장애물을 합친 방은 조금 더 크게
-            return RoomShape.Rect(rng.Next(s.bigRoomWidth.x, s.bigRoomWidth.y + 1) + extra, rng.Next(s.bigRoomHeight.x, s.bigRoomHeight.y + 1) + extra);
+            // 방 최대 크기(roomWidth/Height 최대)를 넘지 않게 자른다 (스테이지 방 규격)
+            int w = Math.Min(rng.Next(s.bigRoomWidth.x, s.bigRoomWidth.y + 1) + extra, Math.Max(s.roomWidth.y, s.bigRoomWidth.x));
+            int h = Math.Min(rng.Next(s.bigRoomHeight.x, s.bigRoomHeight.y + 1) + extra, Math.Max(s.roomHeight.y, s.bigRoomHeight.x));
+            return RoomShape.Rect(w, h);
         }
 
         /// <summary>
@@ -841,8 +852,10 @@ namespace MemoryLabyrinth.Map
         /// </summary>
         bool AssignRooms(MapData map)
         {
-            var mazeRecipes = s.MazeRooms;
-            if (s.ObstacleRooms == 0 && s.fragmentRooms == 0 && mazeRecipes.Count == 0) return true;
+            // 방이 다 만들어진 뒤에 오브젝트 구성을 굴린다 (맵을 다시 만들 때마다 새로)
+            s.Roll(rng, passPlan, mazePlan);
+            var mazeRecipes = mazePlan;
+            if (passPlan.Count == 0 && s.fragmentRooms == 0 && mazeRecipes.Count == 0) return true;
             var dist = map.Distances(map.Start);
 
             // 각 방 뒤쪽(그 방을 지나야만 갈 수 있는) 방들
@@ -852,29 +865,34 @@ namespace MemoryLabyrinth.Map
 
             var used = new HashSet<int> { map.StartRoomId, map.GoalRoomId };
             // 지나가는 장애물 방: 많이 합친 방부터 (맞는 방 찾기가 어려우니)
-            var recipes = s.PassRooms;
-            recipes.Sort((a, b) => FeatureCount(b).CompareTo(FeatureCount(a)));
+            // 꼭 놓을 방 먼저, 그중 많이 합친 방부터 (맞는 방 찾기가 어려우니)
+            var plans = new List<StageMapSettings.PlannedRoom>(passPlan);
+            plans.Sort((a, b) => a.Required != b.Required ? b.Required.CompareTo(a.Required) : FeatureCount(b.Features).CompareTo(FeatureCount(a.Features)));
 
-            foreach (var recipe in recipes)
+            // 방 크기에 맞춰 넣기: 포탑·합친 방은 큰 방부터, 레버 방은 작은 방부터. 놓는 함수가 방이 맞는지 확인한다
+            bool TryPlace(RoomFeature recipe)
             {
                 bool leverOnly = recipe == RoomFeature.Lever;
+                bool wantsBig = (recipe & RoomFeature.Turret) != 0 || FeatureCount(recipe) >= 2;
                 var candidates = map.Rooms.FindAll(r => r.Doors.Count == 2 && !used.Contains(r.Id));
                 Shuffle(candidates);
-                // 도착 방이 뒤에 있는 방(꼭 지나가야 하는 방) 먼저
                 candidates.Sort((a, b) =>
                 {
+                    // 도착 방이 뒤에 있는 방(꼭 지나가야 하는 방) 먼저
                     int g = behind[b.Id].Contains(map.GoalRoomId).CompareTo(behind[a.Id].Contains(map.GoalRoomId));
-                    if (g != 0 || !leverOnly) return g;
-                    return (a.Bounds.width * a.Bounds.height).CompareTo(b.Bounds.width * b.Bounds.height); // 레버 방은 작은 방부터
+                    if (g != 0) return g;
+                    int areaA = a.Bounds.width * a.Bounds.height, areaB = b.Bounds.width * b.Bounds.height;
+                    if (leverOnly) return areaA.CompareTo(areaB);
+                    if (wantsBig) return areaB.CompareTo(areaA);
+                    return 0;
                 });
-                bool placed = false;
                 foreach (var room in candidates)
                 {
                     var doors = new List<DoorSlot>(room.Doors);
                     doors.Sort((a, b) => dist[a.Cell.x, a.Cell.y].CompareTo(dist[b.Cell.x, b.Cell.y]));
                     DoorSlot entry = doors[0], exit = doors[1];
                     int mark = map.Objects.Count, obsMark = room.Obstacles.Count, decorMark = map.Decors.Count;
-                    // 겹쳐 쌓는 순서: 포탑(가운데) → 가시 줄(포탑 줄·열은 비움) → 철창·레버(빈 칸)
+                    // 겹쳐 쌓는 순서: 포탑 → 가시(포탑 줄·열은 비움) → 철창·레버(빈 칸)
                     bool ok = true;
                     if (ok && (recipe & RoomFeature.Turret) != 0) ok = BuildTurretRoom(map, room, entry, exit);
                     if (ok && (recipe & RoomFeature.Spike) != 0) ok = BuildSpikeRoom(map, room, entry, exit);
@@ -889,16 +907,29 @@ namespace MemoryLabyrinth.Map
                     room.Type = (recipe & RoomFeature.Turret) != 0 ? RoomType.Turret
                               : (recipe & RoomFeature.Spike) != 0 ? RoomType.Spike : RoomType.Lever;
                     used.Add(room.Id);
-                    placed = true;
-                    break;
+                    return true;
                 }
-                if (!placed) { LastFailReason = $"no room fits a {recipe} room"; return false; }
+                return false;
+            }
+
+            foreach (var plan in plans)
+            {
+                if (TryPlace(plan.Features)) continue;
+                // 합친 방이 들어갈 방이 없으면 하나씩 따로 넣어 본다
+                bool allPlaced = FeatureCount(plan.Features) >= 2;
+                if (allPlaced)
+                    foreach (RoomFeature f in new[] { RoomFeature.Turret, RoomFeature.Spike, RoomFeature.Lever })
+                        if ((plan.Features & f) != 0 && !TryPlace(f)) allPlaced = false;
+                if (!allPlaced && plan.Required) { LastFailReason = $"no room fits a {plan.Features} room"; return false; }
+                // 최소 개수를 넘는 몫(확률로 생긴 것)은 맞는 방이 없으면 그냥 뺀다
             }
 
             if (s.fragmentRooms > 0)
             {
                 var leaves = map.Rooms.FindAll(r => r.Doors.Count == 1 && !used.Contains(r.Id));
-                if (leaves.Count < s.fragmentRooms) { LastFailReason = $"only {leaves.Count} dead-end rooms for {s.fragmentRooms} fragments"; return false; }
+                // 방이 적은 스테이지: 막다른 방이 모자라면 도착 방 구석에도 조각을 둔다 (문은 조각을 다 모아야 열림)
+                bool goalHolds = s.fragmentInGoalRoom && leaves.Count < s.fragmentRooms && map.GoalRoomId != map.StartRoomId;
+                if (leaves.Count + (goalHolds ? 1 : 0) < s.fragmentRooms) { LastFailReason = $"only {leaves.Count} dead-end rooms for {s.fragmentRooms} fragments"; return false; }
                 // 장애물 방 뒤쪽에 있는 막다른 방을 먼저 (장애물이 의미가 있게)
                 var obstacleRooms = map.Rooms.FindAll(r => r.Type != RoomType.Normal);
                 Shuffle(leaves);
@@ -910,6 +941,7 @@ namespace MemoryLabyrinth.Map
                     for (int i = 0; i < Math.Min(mazeRecipes.Count, big.Count); i++)
                         if (leaves.IndexOf(big[i]) >= s.fragmentRooms) { leaves.Remove(big[i]); leaves.Insert(0, big[i]); }
                 }
+                if (goalHolds) leaves.Insert(Math.Min(leaves.Count, s.fragmentRooms - 1), map.Rooms[map.GoalRoomId]);
                 var chosen = leaves.GetRange(0, s.fragmentRooms);
                 foreach (var room in chosen) BuildFragmentRoom(map, room);
 
@@ -927,10 +959,257 @@ namespace MemoryLabyrinth.Map
                 foreach (var room in mazeCandidates)
                 {
                     if (mazes >= mazeRecipes.Count) break;
-                    if (BuildOneWayMaze(map, room, mazeRecipes[mazes])) mazes++;
+                    if (BuildOneWayMaze(map, room, mazeRecipes[mazes].Features)) mazes++;
                 }
-                if (mazes < mazeRecipes.Count) { LastFailReason = "no fragment room fits a one-way maze"; return false; }
+                int mazesRequired = mazeRecipes.FindAll(r => r.Required).Count;
+                if (mazes < mazesRequired) { LastFailReason = "no fragment room fits a one-way maze"; return false; }
+
+                // 통로 일방통행: 조각 방 입구 앞 복도는 "들어가기만", 방에서 다른 복도로 돌아 나오게
+                int loopsWanted = s.oneWayCorridors.Count(rng, out int loopsRequired), loops = 0;
+                var loopCandidates = chosen.FindAll(r => r.Type == RoomType.Fragment && r.Doors.Count == 1);
+                Shuffle(loopCandidates);
+                foreach (var room in loopCandidates)
+                {
+                    if (loops >= loopsWanted) break;
+                    if (BuildOneWayLoop(map, room)) loops++;
+                }
+                if (loops < loopsRequired) { LastFailReason = "no fragment room fits a one-way corridor"; return false; }
             }
+
+            // 통로 가시
+            int spikesWanted = s.corridorSpikes.Count(rng, out int spikesRequired);
+            int corridorSpikes = PlaceCorridorSpikes(map, spikesWanted);
+            if (corridorSpikes < spikesRequired) { LastFailReason = "no corridor fits a spike"; return false; }
+            return true;
+        }
+
+        // ───────────── 통로 오브젝트 ─────────────
+
+        /// <summary>
+        /// 통로 가시: 곧은 복도 칸에 가시 한 칸. 연달아 두 칸은 대기 없이 못 지나가서(내려가는 턴이 3턴에 한 번) 한 칸씩만,
+        /// 같은 복도에 또 놓으면 3칸 이상 띄운다. 꼭 지나가는 길(시작→도착, 시작→조각) 위에만 놓아 의미가 있게.
+        /// 갈림길·방 출입구 바로 앞·다른 오브젝트 옆은 피한다.
+        /// </summary>
+        int PlaceCorridorSpikes(MapData map, int wanted)
+        {
+            if (wanted <= 0) return 0;
+            // 꼭 지나가는 길
+            var needed = new HashSet<Vector2Int>();
+            var targets = new List<Vector2Int> { map.Goal };
+            foreach (var o in map.Objects) if (o.Kind == MapObjectKind.Fragment) targets.Add(o.Cell);
+            foreach (var t in targets) foreach (var c in PathCells(map, map.Start, t)) needed.Add(c);
+
+            var doorFront = new HashSet<Vector2Int>();
+            foreach (var r in map.Rooms) foreach (var d in r.Doors) { doorFront.Add(d.Outside); doorFront.Add(d.Outside + d.Dir.Offset()); }
+
+            var cands = new List<Vector2Int>();
+            foreach (var c in needed)
+            {
+                if (map.GetKind(c) != CellKind.Corridor || doorFront.Contains(c)) continue;
+                // 곧은 칸: 열린 쪽이 정확히 마주보는 두 방향 (옆으로 밟고 들어올 수 없음)
+                bool ns = map.CanMove(c, Dir.North) && map.CanMove(c, Dir.South) && !map.CanMove(c, Dir.East) && !map.CanMove(c, Dir.West);
+                bool ew = map.CanMove(c, Dir.East) && map.CanMove(c, Dir.West) && !map.CanMove(c, Dir.North) && !map.CanMove(c, Dir.South);
+                if (!ns && !ew) continue;
+                bool bad = false;
+                for (int dx = -1; dx <= 1 && !bad; dx++)
+                    for (int dy = -1; dy <= 1 && !bad; dy++)
+                    {
+                        var n = new Vector2Int(c.x + dx, c.y + dy);
+                        if (!map.InBounds(n)) continue;
+                        if (map.ObjectAt(n).HasValue) bad = true;
+                        if (map.GetKind(n) == CellKind.Corridor && map.OpenSides(n) >= 3) bad = true;
+                    }
+                if (!bad) cands.Add(c);
+            }
+            Shuffle(cands);
+            int placed = 0;
+            foreach (var c in cands)
+            {
+                if (placed >= wanted) break;
+                bool near = false;
+                foreach (var o in map.Objects)
+                    if (o.Kind == MapObjectKind.Spike && Math.Abs(o.Cell.x - c.x) + Math.Abs(o.Cell.y - c.y) < 3) near = true;
+                if (near || map.ObjectAt(c).HasValue) continue;
+                AddObject(map, c, MapObjectKind.Spike, 0);
+                placed++;
+            }
+            return placed;
+        }
+
+        /// <summary>a → b 최단 경로 칸들 (벽만 보고).</summary>
+        static List<Vector2Int> PathCells(MapData map, Vector2Int a, Vector2Int b)
+        {
+            var dist = map.Distances(b);
+            var path = new List<Vector2Int>();
+            if (dist[a.x, a.y] < 0) return path;
+            var c = a;
+            path.Add(c);
+            while (c != b)
+            {
+                foreach (var d in DirUtil.All)
+                {
+                    if (!map.CanMove(c, d)) continue;
+                    var n = c + d.Offset();
+                    if (dist[n.x, n.y] == dist[c.x, c.y] - 1) { c = n; break; }
+                }
+                path.Add(c);
+            }
+            return path;
+        }
+
+        /// <summary>
+        /// 통로 일방통행 (입구·출구가 정해진 통로). 조각 방 입구 바로 앞 복도 칸에 "방 쪽으로만" 일방통행을 놓고,
+        /// 방의 다른 벽에 출구를 새로 뚫어 복도로 잇는다. 들어간 길로는 못 나오고 새 복도로 돌아 나와야 한다.
+        /// 새 복도는 원래 입구와 같은 복도 묶음(방을 거치지 않고 닿는 복도들)에 붙어서 다른 장애물 방을 건너뛰지 않고,
+        /// 돌아 나오는 길이 원래 입구로 나가는 길보다 OneWayDetourMargin 이상 길다.
+        /// </summary>
+        bool BuildOneWayLoop(MapData map, PlacedRoom room)
+        {
+            var entry = room.Doors[0];
+            var outside = entry.Outside;
+            if (map.GetKind(outside) != CellKind.Corridor || map.OpenSides(outside) != 2 || map.ObjectAt(outside).HasValue) return false;
+
+            var corDist = new Dictionary<Vector2Int, int> { [outside] = 0 };
+            var q = new Queue<Vector2Int>();
+            q.Enqueue(outside);
+            while (q.Count > 0)
+            {
+                var c = q.Dequeue();
+                foreach (var d in DirUtil.All)
+                {
+                    if (!map.CanMove(c, d)) continue;
+                    var n = c + d.Offset();
+                    if (map.GetKind(n) != CellKind.Corridor || corDist.ContainsKey(n)) continue;
+                    corDist[n] = corDist[c] + 1;
+                    q.Enqueue(n);
+                }
+            }
+            bool Attachable(Vector2Int t)
+            {
+                if (!corDist.TryGetValue(t, out int dd) || dd < OneWayMinDetour) return false;
+                if (map.OpenSides(t) != 2 || map.ObjectAt(t).HasValue) return false;
+                for (int dx = -2; dx <= 2; dx++)
+                    for (int dy = -2; dy <= 2; dy++)
+                    {
+                        var n = new Vector2Int(t.x + dx, t.y + dy);
+                        if (map.InBounds(n) && map.GetKind(n) == CellKind.Corridor && map.OpenSides(n) >= 3) return false;
+                    }
+                return true;
+            }
+
+            var frag = map.Objects.Find(o => o.Kind == MapObjectKind.Fragment && map.RoomIdAt(o.Cell) == room.Id);
+            if (frag.Kind != MapObjectKind.Fragment || map.RoomIdAt(frag.Cell) != room.Id) return false;
+            var fromFrag = map.Distances(frag.Cell);
+            int viaEntry0 = fromFrag[entry.Cell.x, entry.Cell.y] + 1;
+
+            var slots = room.DoorSlots.FindAll(d => d.Dir != entry.Dir && !IsCornerDoor(room.Bounds, d)
+                && map.GetKind(d.Cell) == CellKind.Room && !map.IsGround(d.Outside));
+            Shuffle(slots);
+            foreach (var slot in slots)
+            {
+                int inRoom = fromFrag[slot.Cell.x, slot.Cell.y];
+                if (inRoom < 0) continue;
+                bool LongEnough(Vector2Int t, int len) => inRoom + len + 1 >= viaEntry0 + corDist[t] + OneWayDetourMargin;
+                var path = LoopPath(map, slot, Attachable, LongEnough, out var target);
+                if (path == null) continue;
+                foreach (var c in path) map.SetKind(c, CellKind.Corridor);
+                map.Open(slot.Cell, path[0]);
+                for (int i = 1; i < path.Count; i++) map.Open(path[i - 1], path[i]);
+                map.Open(path[path.Count - 1], target);
+                room.Doors.Add(slot);
+                AddObject(map, outside, MapObjectKind.OneWay, (int)entry.Dir.Opposite()); // 입구: 방 쪽으로만
+                // 출구: 돌아 나오는 복도 끝(본 길에 붙는 칸)을 본 길 쪽으로만 → 본 길에서는 출구 복도로 아예 못 들어감
+                var last = path[path.Count - 1];
+                AddObject(map, last, MapObjectKind.OneWay, (int)DirFromOffset(target - last));
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 새 출입구 바로 바깥에서 붙일 수 있는 복도 칸 옆까지 빈 칸으로만 가는 복도. 꺾을 때마다 비용을 더해
+        /// 일자·ㄱ자·ㄹ자로 나오고(꺾은 뒤 최소 2칸 곧게), 다른 바닥에 옆으로 붙거나 벽 한 칸 사이로 나란히 달리지 않는다.
+        /// </summary>
+        List<Vector2Int> LoopPath(MapData map, DoorSlot slot, Func<Vector2Int, bool> attachable, Func<Vector2Int, int, bool> longEnough, out Vector2Int target)
+        {
+            target = default;
+            var first = slot.Outside;
+            if (!LoopCellOk(map, first, slot.Cell, slot.Dir, null)) return null;
+            var startKey = (first, slot.Dir, 1);
+            var cost = new Dictionary<(Vector2Int, Dir, int), int> { [startKey] = 0 };
+            var len = new Dictionary<(Vector2Int, Dir, int), int> { [startKey] = 1 };
+            var back = new Dictionary<(Vector2Int, Dir, int), (Vector2Int, Dir, int)>();
+            var open = new SortedSet<(int, int)>();
+            var states = new List<(Vector2Int, Dir, int)>();
+            open.Add((0, states.Count)); states.Add(startKey);
+            var done = new HashSet<(Vector2Int, Dir, int)>();
+            int budget = 20000;
+            while (open.Count > 0 && budget-- > 0)
+            {
+                var top = open.Min;
+                open.Remove(top);
+                var key = states[top.Item2];
+                if (!done.Add(key)) continue;
+                var (c, dir, run) = key;
+                int l = len[key];
+                var from = back.TryGetValue(key, out var bk) ? bk.Item1 : slot.Cell;
+                bool touches = false;
+                foreach (var d in DirUtil.All) { var n = c + d.Offset(); if (n != from && map.IsGround(n)) touches = true; }
+
+                if (l >= OneWayLoopLength.x && run >= 2)
+                {
+                    var t = c + dir.Offset();
+                    if (attachable(t) && longEnough(t, l))
+                    {
+                        bool clean = true;
+                        foreach (var d2 in DirUtil.All) { var n = c + d2.Offset(); if (n != t && n != from && map.IsGround(n)) clean = false; }
+                        var path = new List<Vector2Int>();
+                        for (var k = key; ; k = back[k]) { path.Add(k.Item1); if (!back.ContainsKey(k)) break; }
+                        path.Reverse();
+                        if (clean && SelfClear(path)) { target = t; return path; }
+                    }
+                }
+                if (touches || l >= OneWayLoopLength.y) continue;
+                foreach (var d in DirUtil.All)
+                {
+                    if (d == dir.Opposite()) continue;
+                    bool turn = d != dir;
+                    if (turn && run < 2) continue;
+                    var n = c + d.Offset();
+                    if (!LoopCellOk(map, n, c, d, attachable)) continue;
+                    var nk = (n, d, turn ? 1 : Math.Min(2, run + 1));
+                    int nc = cost[key] + 1 + (turn ? LoopTurnCost : 0);
+                    if (cost.TryGetValue(nk, out int old) && old <= nc) continue;
+                    cost[nk] = nc; len[nk] = l + 1; back[nk] = key;
+                    open.Add((nc, states.Count)); states.Add(nk);
+                }
+            }
+            return null;
+        }
+
+        static bool SelfClear(List<Vector2Int> path)
+        {
+            var index = new Dictionary<Vector2Int, int>();
+            for (int i = 0; i < path.Count; i++) { if (index.ContainsKey(path[i])) return false; index[path[i]] = i; }
+            for (int i = 0; i < path.Count; i++)
+                foreach (var d in DirUtil.All)
+                    if (index.TryGetValue(path[i] + d.Offset(), out int j) && Math.Abs(i - j) > 1) return false;
+            return true;
+        }
+
+        bool LoopCellOk(MapData map, Vector2Int c, Vector2Int from, Dir move, Func<Vector2Int, bool> attachable)
+        {
+            if (c.x < 1 || c.y < 1 || c.x > map.Width - 2 || c.y > map.Height - 2) return false;
+            if (map.IsGround(c)) return false;
+            foreach (var d in DirUtil.All)
+            {
+                var n = c + d.Offset();
+                if (n == from || !map.IsGround(n)) continue;
+                if (attachable != null && attachable(n)) continue;
+                return false;
+            }
+            var perp = move.Left().Offset();
+            if (map.IsGround(c + perp + perp) || map.IsGround(c - perp - perp)) return false;
             return true;
         }
 
@@ -993,10 +1272,17 @@ namespace MemoryLabyrinth.Map
             return result;
         }
 
+        /// <summary>가시 방 배치 모양 (방마다 랜덤).</summary>
+        public enum SpikePattern { Lines, BrokenLines, Zigzag, Scattered }
+
         /// <summary>
-        /// 가시 방: 들어오는 문과 나가는 문 사이를 가로지르는 가시 줄 2~3개 (3칸 간격, 대기 없이 지날 수 있게).
-        /// 포탑과 합친 방이면 포탑이 있는 줄에는 깔지 않고, 포탑이 쏘는 열(가시 줄을 가로지르는 방향)은 비워 둔다:
-        /// 가시를 피하는 유일한 틈이 포탑의 사격선이라, 빛줄기가 다른 쪽을 볼 때 지나가야 한다.
+        /// 가시 방: 들어오는 문과 나가는 문 사이에 가시를 까는데, 모양을 방마다 랜덤으로 고른다.
+        ///  - Lines: 길을 가로지르는 줄 1~3개, 줄 간격 2~4칸
+        ///  - BrokenLines: 같은 줄인데 줄마다 빈칸 1~2개 (돌아가거나 타이밍 맞춰 지나가거나)
+        ///  - Zigzag: 왼쪽 벽·오른쪽 벽에서 번갈아 뻗는 반쪽 줄 (지그재그로 돌거나 가로질러 타이밍)
+        ///  - Scattered: 방 안에 흩어진 가시 (서로 붙지 않게)
+        /// 안전 규칙(모든 모양 공통): 가시끼리 길 방향으로 붙지 않는다 → 가시 칸에서는 늘 바로 비켜설 빈칸이 있다.
+        /// 문 칸·문 바로 앞 칸에는 깔지 않는다. 포탑과 합친 방이면 포탑 줄·열은 비운다.
         /// </summary>
         bool BuildSpikeRoom(MapData map, PlacedRoom room, DoorSlot entry, DoorSlot exit)
         {
@@ -1009,35 +1295,94 @@ namespace MemoryLabyrinth.Map
             int n = rows ? nRows : nCols;
             if (n < 1) return false;
             int lo = rows ? Math.Min(entry.Cell.y, exit.Cell.y) : Math.Min(entry.Cell.x, exit.Cell.x);
-            int k = Math.Min(3, (n - 1) / 3 + 1);
-            int span = (k - 1) * 3 + 1;
-            int first = lo + 1 + (n - span) / 2;
-            if (hasLaser)
+            int laserLine = hasLaser ? (rows ? laserObj.Cell.y : laserObj.Cell.x) : int.MinValue;
+            int laserCross = hasLaser ? (rows ? laserObj.Cell.x : laserObj.Cell.y) : int.MinValue;
+            int from = rows ? b.xMin : b.yMin, to = rows ? b.xMax : b.yMax; // 줄을 따라가는 축 범위
+
+            bool Free(Vector2Int c)
             {
-                // 포탑 줄과 겹치면 한 칸 밀어 본다 (줄 사이 틈 안에 포탑이 오게)
-                int lv = rows ? laserObj.Cell.y : laserObj.Cell.x;
-                bool Hits(int f) { for (int i = 0; i < k; i++) if (f + i * 3 == lv) return true; return false; }
-                if (Hits(first))
-                {
-                    if (!Hits(first + 1) && first + 1 + span - 1 <= lo + n) first++;
-                    else if (!Hits(first - 1) && first - 1 >= lo + 1) first--;
-                    else return false;
-                }
+                if (map.GetKind(c) != CellKind.Room || map.ObjectAt(c).HasValue) return false;
+                if (c == entry.Cell || c == exit.Cell) return false;
+                if (hasLaser && (c.x == laserObj.Cell.x || c.y == laserObj.Cell.y)) return false; // 포탑 줄·열은 비움
+                return true;
             }
-            for (int i = 0; i < k; i++)
+            Vector2Int At(int line, int t) => rows ? new Vector2Int(t, line) : new Vector2Int(line, t);
+
+            var pats = new List<SpikePattern> { SpikePattern.Lines, SpikePattern.BrokenLines, SpikePattern.Zigzag, SpikePattern.Scattered };
+            Shuffle(pats);
+            foreach (var pat in pats)
             {
-                int line = first + i * 3;
-                int from = rows ? b.xMin : b.yMin, to = rows ? b.xMax : b.yMax;
-                for (int t = from; t < to; t++)
+                var cells = new List<(Vector2Int c, int line)>();
+                if (pat == SpikePattern.Scattered)
                 {
-                    var c = rows ? new Vector2Int(t, line) : new Vector2Int(line, t);
-                    if (map.GetKind(c) != CellKind.Room || map.ObjectAt(c).HasValue) continue;
-                    if (hasLaser && (rows ? c.x == laserObj.Cell.x : c.y == laserObj.Cell.y)) continue; // 포탑 사격선은 비움
-                    AddObject(map, c, MapObjectKind.Spike, i); // Param = 줄 번호 (줄마다 박자를 엇갈리게 그림·판정, AI 엔진은 무시)
+                    // 흩어진 가시: 방 칸의 약 20%, 서로 상하좌우로 붙지 않게, 문 앞 2칸 안쪽 제외
+                    var pool = new List<Vector2Int>(room.Cells);
+                    Shuffle(pool);
+                    var taken = new HashSet<Vector2Int>();
+                    int want = Math.Max(3, room.Cells.Count / 5);
+                    foreach (var c in pool)
+                    {
+                        if (taken.Count >= want) break;
+                        if (!Free(c)) continue;
+                        if (Manhattan(c, entry.Cell) < 2 || Manhattan(c, exit.Cell) < 2) continue;
+                        bool touch = false;
+                        foreach (var d in DirUtil.All) if (taken.Contains(c + d.Offset())) touch = true;
+                        if (touch) continue;
+                        taken.Add(c);
+                        cells.Add((c, cells.Count % 3));
+                    }
+                    if (cells.Count < 3) continue;
                 }
+                else
+                {
+                    // 줄 모양: 간격 gap(2~4), 줄 수 k(1~3) 중 들어가는 만큼
+                    int gap = 2 + rng.Next(3);
+                    int maxK = (n - 1) / gap + 1;
+                    if (pat == SpikePattern.Zigzag && maxK < 2) continue;
+                    int k = Math.Min(maxK, (pat == SpikePattern.Zigzag ? 2 : 1) + rng.Next(3));
+                    k = Math.Min(k, 3);
+                    int span = (k - 1) * gap + 1;
+                    int slack = n - span;
+                    int first = lo + 1 + rng.Next(slack + 1);
+                    // 포탑 줄과 겹치면 다른 시작 위치를 찾아본다
+                    bool Hits(int f) { for (int i = 0; i < k; i++) if (f + i * gap == laserLine) return true; return false; }
+                    if (hasLaser && Hits(first))
+                    {
+                        int found = -1;
+                        for (int f = lo + 1; f <= lo + 1 + slack; f++) if (!Hits(f)) { found = f; break; }
+                        if (found < 0) continue;
+                        first = found;
+                    }
+                    int len = to - from;
+                    bool leftFirst = rng.Next(2) == 0;
+                    for (int i = 0; i < k; i++)
+                    {
+                        int line = first + i * gap;
+                        int a0 = from, a1 = to;
+                        if (pat == SpikePattern.Zigzag)
+                        {
+                            // 벽 한쪽에서 방 폭의 60~75%만 뻗는다, 줄마다 반대쪽
+                            int part = Math.Max(2, len * (60 + rng.Next(16)) / 100);
+                            if ((i % 2 == 0) == leftFirst) a1 = from + part; else a0 = to - part;
+                        }
+                        var lineCells = new List<Vector2Int>();
+                        for (int t = a0; t < a1; t++) { var c = At(line, t); if (Free(c)) lineCells.Add(c); }
+                        if (pat == SpikePattern.BrokenLines && lineCells.Count >= 4)
+                        {
+                            int holes = 1 + rng.Next(2);
+                            for (int h = 0; h < holes && lineCells.Count > 3; h++) lineCells.RemoveAt(rng.Next(lineCells.Count));
+                        }
+                        foreach (var c in lineCells) cells.Add((c, i));
+                    }
+                    if (cells.Count < 2) continue;
+                }
+                foreach (var (c, line) in cells) AddObject(map, c, MapObjectKind.Spike, line); // Param = 줄 번호 (그림용, AI 엔진은 무시)
+                return true;
             }
-            return true;
+            return false;
         }
+
+        static int Manhattan(Vector2Int a, Vector2Int c) => Math.Abs(a.x - c.x) + Math.Abs(a.y - c.y);
 
         /// <summary>
         /// 포탑 방: 가운데 근처에 포탑(지나갈 수 없음, 일정 시간마다 90° 회전). 엄폐 벽 없음.
@@ -1048,12 +1393,15 @@ namespace MemoryLabyrinth.Map
             var b = room.Bounds;
             if (b.width < 7 || b.height < 7) return false;
             var doors = new[] { entry, exit };
-            int cx = b.xMin + b.width / 2, cy = b.yMin + b.height / 2;
-            // 포탑은 반드시 방 가운데 근처 (4방향으로 쏘는 의미가 살게)
+            // 포탑 자리: 벽에서 2칸 이상 떨어진 아무 칸 (방마다 랜덤). 벽에 붙으면 한쪽 사격이 의미 없어짐
             var spots = new List<Vector2Int>();
-            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) spots.Add(new Vector2Int(cx + dx, cy + dy));
+            for (int x = b.xMin + 2; x < b.xMax - 2; x++)
+                for (int y = b.yMin + 2; y < b.yMax - 2; y++)
+                {
+                    var p = new Vector2Int(x, y);
+                    if (map.GetKind(p) == CellKind.Room && map.RoomIdAt(p) == room.Id) spots.Add(p);
+                }
             Shuffle(spots);
-            spots.Sort((p, q) => (Math.Abs(p.x - cx) + Math.Abs(p.y - cy)).CompareTo(Math.Abs(q.x - cx) + Math.Abs(q.y - cy)));
             foreach (var laser in spots)
             {
                 bool bad = false;
@@ -1282,10 +1630,24 @@ namespace MemoryLabyrinth.Map
         /// <summary>조각 방: 가운데 칸에 조각, 흔적은 조각에서 시작 쪽으로 거슬러 첫 갈림길까지.</summary>
         void BuildFragmentRoom(MapData map, PlacedRoom room)
         {
-            room.Type = RoomType.Fragment;
             var fc = CenterCell(room);
-            if (NearDoor(room, fc) && room.Cells.Count > 4)
-                foreach (var c in room.Cells) if (!NearDoor(room, c)) { fc = c; break; }
+            if (room.Id == map.GoalRoomId)
+            {
+                // 도착 방: 문(도착 칸)과 출입구에서 가장 먼 칸에 조각
+                int best = -1;
+                foreach (var c in room.Cells)
+                {
+                    if (NearDoor(room, c) || c == map.Goal) continue;
+                    int d = Math.Abs(c.x - map.Goal.x) + Math.Abs(c.y - map.Goal.y);
+                    if (d > best) { best = d; fc = c; }
+                }
+            }
+            else
+            {
+                room.Type = RoomType.Fragment;
+                if (NearDoor(room, fc) && room.Cells.Count > 4)
+                    foreach (var c in room.Cells) if (!NearDoor(room, c)) { fc = c; break; }
+            }
             AddObject(map, fc, MapObjectKind.Fragment, 0);
 
             // 시작에서 조각까지 최단 경로를 거슬러 가며 흔적을 깐다

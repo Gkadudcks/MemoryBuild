@@ -38,7 +38,7 @@ namespace TeachAI.Bridge
     public static class IntegrationCheck
     {
         public const double ValidateLimitMs = 2000, RunLimitMs = 300;
-        const string FinalStage = "Final";
+        const string FinalStage = "Stage 7"; // 마지막 스테이지 (12/29 스테이지 표)
 
         public static IntegrationResult Check(MapData md, string stage, bool parallel = true)
         {

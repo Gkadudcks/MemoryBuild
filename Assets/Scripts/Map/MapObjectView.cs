@@ -20,7 +20,12 @@ namespace MemoryLabyrinth.Map
         [Tooltip("다음 턴에 돌아갈 방향 경고 색 (깜빡임)")]
         public Color warnColor = new Color(1f, 0.75f, 0.2f, 0.45f);
 
-        class SpikeView { public int Group; public List<SpriteRenderer> Parts = new List<SpriteRenderer>(); }
+        class SpikeView
+        {
+            public int Group; public Vector2Int Cell; public List<SpriteRenderer> Parts = new List<SpriteRenderer>();
+            /// <summary>밟을 수 있을 때까지 남은 걸음 표시 점 2개</summary>
+            public SpriteRenderer[] Pips = new SpriteRenderer[2];
+        }
         class LaserView
         {
             public Vector2Int Cell; public int Dir; public int Index; public Transform Eye;
@@ -66,10 +71,16 @@ namespace MemoryLabyrinth.Map
                 switch (o.Kind)
                 {
                     case MapObjectKind.Spike:
-                        var sv = new SpikeView { Group = o.Param }; // Param = 가시 줄 번호 (줄마다 박자가 조금씩 늦음)
+                        var sv = new SpikeView { Group = o.Param, Cell = c }; // Param = 가시 줄 번호 (지금은 모든 가시가 같은 턴에 움직임)
                         for (int i = 0; i < 2; i++)
                             for (int j = 0; j < 2; j++)
                                 sv.Parts.Add(Add("Spike", spikeDown, Corner(c) + new Vector3(i + 0.5f, j + 0.5f, 0), 1).GetComponent<SpriteRenderer>());
+                        for (int i = 0; i < 2; i++)
+                        {
+                            var pip = Add("Spike Timer", square, Center(c) + new Vector3(-0.3f + i * 0.6f, 0.75f, 0), 6);
+                            pip.transform.localScale = new Vector3(0.28f, 0.28f, 1);
+                            sv.Pips[i] = pip.GetComponent<SpriteRenderer>();
+                        }
                         spikes.Add(sv);
                         break;
                     case MapObjectKind.Laser:
@@ -131,7 +142,7 @@ namespace MemoryLabyrinth.Map
                 }
             }
             ApplyState(0, 0);
-            ApplyTime(0f, timers);
+            ApplyTurn(0);
         }
 
         public void Clear()
@@ -161,34 +172,66 @@ namespace MemoryLabyrinth.Map
                 fragments[i].go.SetActive((fragmentBits & (1 << i)) == 0);
         }
 
-        ObjectTimers timers = new ObjectTimers();
-        float curTime;
-        /// <summary>회전까지 이만큼 진행하면 다음 방향을 깜빡여 경고.</summary>
-        const float WarnFrom = 0.6f;
+        int curTurn;
+        Vector2Int? curStanding;
+        [Tooltip("가시 타이머: 지금 밟아도 되는 색")]
+        public Color spikeSafeColor = new Color(0.4f, 1f, 0.45f);
+        [Tooltip("가시 타이머: 밟을 수 있을 때까지 남은 걸음 색")]
+        public Color spikeWaitColor = new Color(1f, 0.6f, 0.2f);
 
-        /// <summary>시각 time(초)에 맞춰 가시·포탑 그림을 바꾼다. 플레이어 움직임과 상관없음.</summary>
-        public void ApplyTime(float time, ObjectTimers t)
+        /// <summary>
+        /// 턴 t 에 맞춰 가시·포탑 그림을 바꾼다 (AI 엔진 규칙과 같음: ObjectTurns).
+        /// 플레이어가 한 칸 움직일 때마다 1턴. 대기 없음.
+        /// </summary>
+        /// <param name="standing">플레이어가 서 있는 칸. 그 칸의 가시는 내려간 채로 보여준다
+        /// (내려갔을 때 밟고 들어와 서 있는 중이니까. 다음 걸음에 비켜야 함)</param>
+        public void ApplyTurn(int t, Vector2Int? standing = null)
         {
-            timers = t ?? timers;
-            curTime = time;
+            curTurn = t;
+            curStanding = standing;
+            bool up = ObjectTurns.SpikeUp(t);
+            int wait = ObjectTurns.StepsUntilSpikeSafe(t);
             foreach (var sv in spikes)
             {
-                bool up = timers.SpikeUp(time, sv.Group);
-                foreach (var sr in sv.Parts) sr.sprite = up ? spikeUp : spikeDown;
+                bool onIt = standing.HasValue && standing.Value == sv.Cell;
+                bool show = up && !onIt;
+                foreach (var sr in sv.Parts) { sr.sprite = show ? spikeUp : spikeDown; sr.color = Color.white; }
+                for (int i = 0; i < 2; i++)
+                {
+                    var pip = sv.Pips[i];
+                    pip.enabled = !onIt;
+                    // 초록 2개 = 지금 밟아도 됨, 주황 = 밟을 수 있을 때까지 남은 걸음 수
+                    pip.color = wait == 0 ? spikeSafeColor : i < wait ? spikeWaitColor : new Color(0.25f, 0.2f, 0.2f, 0.8f);
+                }
             }
 
+            int left = ObjectTurns.TurnsUntilRotate(t); // 회전까지 남은 걸음 (점 3개)
             foreach (var lv in lasers)
             {
-                int turns = timers.LaserTurns(time, lv.Index);
-                float progress = timers.TurnProgress(time, lv.Index);
-                int dir = (lv.Dir + turns) % 4;
+                int dir = (lv.Dir + ObjectTurns.LaserTurns(t)) % 4;
                 var off = ((Dir)dir).Offset();
                 lv.Eye.position = Center(lv.Cell) + new Vector3(off.x * 0.45f, 0.2f + off.y * 0.45f, 0);
-                int left = Mathf.Clamp(3 - Mathf.FloorToInt(progress * 3f), 1, 3); // 회전까지 남은 시간 (점 3개)
                 for (int i = 0; i < 3; i++)
                     lv.Pips[i].color = i < left ? new Color(1f, 0.85f, 0.3f) : new Color(0.25f, 0.2f, 0.2f, 0.8f);
             }
             RefreshBeams();
+        }
+
+        void Update()
+        {
+            // 다음 걸음에 포탑이 돌면 그 방향을 깜빡여 경고
+            if (lasers.Count > 0 && ObjectTurns.TurnsUntilRotate(curTurn) == 1) RefreshBeams();
+
+            // 다음 걸음 뒤에 가시가 내려가면(1걸음 남음) 가시를 깜빡여 예고
+            if (spikes.Count > 0 && ObjectTurns.StepsUntilSpikeSafe(curTurn) == 1)
+            {
+                float a = 0.6f + 0.4f * Mathf.Sin(Time.time * 10f);
+                foreach (var sv in spikes)
+                {
+                    if (curStanding.HasValue && curStanding.Value == sv.Cell) continue;
+                    foreach (var sr in sv.Parts) sr.color = new Color(1f, 1f, 1f, a);
+                }
+            }
         }
 
         /// <summary>
@@ -200,9 +243,9 @@ namespace MemoryLabyrinth.Map
             float blink = 0.55f + 0.45f * Mathf.Sin(Time.time * 10f);
             foreach (var lv in lasers)
             {
-                int now = (lv.Dir + timers.LaserTurns(curTime, lv.Index)) % 4;
+                int now = (lv.Dir + ObjectTurns.LaserTurns(curTurn)) % 4;
                 int next = (now + 1) % 4;
-                bool soon = timers.TurnProgress(curTime, lv.Index) >= WarnFrom; // 곧 돌아감 → 다음 방향 경고
+                bool soon = ObjectTurns.TurnsUntilRotate(curTurn) == 1; // 다음 걸음에 돌아감 → 다음 방향 경고
                 for (int d = 0; d < 4; d++)
                 {
                     Color c; Vector2 thick;
@@ -363,65 +406,25 @@ namespace MemoryLabyrinth.Map
     }
 
     /// <summary>
-    /// 오브젝트 타이머 (초). 플레이어 움직임과 상관없이 실제 시간으로 돌고, 종류마다 박자가 다르다.
-    /// 가시와 포탑 박자가 같으면 한 번에 같이 바뀌어 단조롭다 → 서로 다른 주기 + 줄·포탑마다 시작 시각을 엇갈림.
+    /// 오브젝트 턴 규칙 (AI 엔진 TrueRules 와 똑같이). 플레이어가 한 칸 움직일 때마다 1턴, 대기 없음.
+    ///  - 가시: 3턴 주기. t % 3 == 2 인 턴에만 내려감 (그때만 지나갈 수 있음)
+    ///  - 포탑: 3턴마다 시계 방향 90°. 방향 = 처음 방향 + t / 3
+    /// 턴 t 는 엔진처럼 0~11 을 돈다 (GameState.Cycle).
     /// </summary>
-    [System.Serializable]
-    public class ObjectTimers
+    public static class ObjectTurns
     {
-        [Header("가시")]
-        [Tooltip("가시가 올라와 있는 시간 (초)")]
-        public float spikeUpSeconds = 1.8f;
-        [Tooltip("가시가 내려가 있는 시간 (초) — 이때 지나갈 수 있다")]
-        public float spikeDownSeconds = 1.2f;
-        [Tooltip("가시 줄마다 늦어지는 시간 (초). 0 이면 모든 줄이 함께 움직임, 크면 물결처럼 차례로")]
-        public float spikeRowDelay = 0.6f;
+        public static bool SpikeUp(int t) => t % 3 != 2;
 
-        [Header("포탑")]
-        [Tooltip("포탑이 90° 도는 간격 (초)")]
-        public float turretTurnSeconds = 3.2f;
-        [Tooltip("포탑이 여러 개면 서로 이만큼씩 엇갈려 돈다 (초)")]
-        public float turretStagger = 1.1f;
+        public static int LaserTurns(int t) => t / 3;
 
-        /// <summary>group 번 줄의 가시가 시각 t 에 올라와 있는지.</summary>
-        public bool SpikeUp(float t, int group = 0)
-        {
-            float cycle = Mathf.Max(0.05f, spikeUpSeconds + spikeDownSeconds);
-            return Mathf.Repeat(t - group * spikeRowDelay, cycle) < spikeUpSeconds;
-        }
-
-        float Turn => Mathf.Max(0.05f, turretTurnSeconds);
-
-        /// <summary>index 번 포탑이 시각 t 까지 돈 횟수 (90° 단위).</summary>
-        public int LaserTurns(float t, int index = 0) => Mathf.FloorToInt((t + index * turretStagger) / Turn);
-
-        /// <summary>index 번 포탑이 다음 회전까지 진행한 비율 (0~1).</summary>
-        public float TurnProgress(float t, int index = 0) => Mathf.Repeat(t + index * turretStagger, Turn) / Turn;
+        /// <summary>포탑이 다음에 돌기까지 남은 걸음 수 (1이면 다음 걸음에 돈다).</summary>
+        public static int TurnsUntilRotate(int t) => 3 - t % 3;
 
         /// <summary>
-        /// 시각 t 에 c 칸이 포탑 빛줄기 안인지. 포탑 번호 = MapData.Objects 에서 포탑이 나오는 순서.
-        /// 빛줄기는 벽(바닥이 아닌 칸)과 다른 포탑 몸체에서 멈춘다 (AI 엔진 규칙과 같음).
+        /// t = 다음 걸음이 도착하는 턴. 가시 칸에 안전하게 들어가려면 몇 걸음을 먼저 다른 데서 써야 하는지
+        /// (0 = 지금 밟아도 됨, 1 = 한 걸음 뒤, 2 = 두 걸음 뒤). 가시는 t % 3 == 2 일 때만 내려감.
         /// </summary>
-        public bool InBeam(MapData map, Vector2Int c, float t)
-        {
-            int index = 0;
-            foreach (var o in map.Objects)
-            {
-                if (o.Kind != MapObjectKind.Laser) continue;
-                int dir = (o.Param + LaserTurns(t, index)) % 4;
-                index++;
-                var off = ((Dir)dir).Offset();
-                var p = o.Cell + off;
-                while (map.InBounds(p) && map.IsFloor(p))
-                {
-                    var hit = map.ObjectAt(p);
-                    if (hit.HasValue && hit.Value.Kind == MapObjectKind.Laser) break;
-                    if (p == c) return true;
-                    p += off;
-                }
-            }
-            return false;
-        }
+        public static int StepsUntilSpikeSafe(int t) => (2 - t % 3 + 3) % 3;
     }
 
     /// <summary>조각이 살짝 위아래로 떠다니는 움직임.</summary>

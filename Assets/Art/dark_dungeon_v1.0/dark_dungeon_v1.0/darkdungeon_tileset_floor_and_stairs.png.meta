@@ -1,0 +1,2719 @@
+fileFormatVersion: 2
+guid: e0da850c809041a48861e677a205f1d0
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 280760718129485130
+    second: floor_and_stairs_r0_c2
+  - first:
+      213: -1043442820145577024
+    second: floor_and_stairs_r0_c3
+  - first:
+      213: 3032638430675642020
+    second: floor_and_stairs_r0_c4
+  - first:
+      213: -2033090928012103256
+    second: floor_and_stairs_r0_c5
+  - first:
+      213: -3412534633192554543
+    second: floor_and_stairs_r0_c6
+  - first:
+      213: -349071426562595503
+    second: floor_and_stairs_r0_c7
+  - first:
+      213: 3037069410817962150
+    second: floor_and_stairs_r0_c8
+  - first:
+      213: 1524079704589450363
+    second: floor_and_stairs_r0_c9
+  - first:
+      213: -4035810620874594469
+    second: floor_and_stairs_r0_c10
+  - first:
+      213: -625452382781603462
+    second: floor_and_stairs_r0_c13
+  - first:
+      213: 1769429564646558896
+    second: floor_and_stairs_r0_c14
+  - first:
+      213: 2626350148554895615
+    second: floor_and_stairs_r0_c15
+  - first:
+      213: -3209317766328200885
+    second: floor_and_stairs_r0_c16
+  - first:
+      213: -2300179034858445932
+    second: floor_and_stairs_r1_c0
+  - first:
+      213: 2674367792848574699
+    second: floor_and_stairs_r1_c1
+  - first:
+      213: 2336549442375501251
+    second: floor_and_stairs_r1_c2
+  - first:
+      213: 1033094729821522930
+    second: floor_and_stairs_r1_c3
+  - first:
+      213: -3240553229637822359
+    second: floor_and_stairs_r1_c4
+  - first:
+      213: 3478050023571889084
+    second: floor_and_stairs_r1_c5
+  - first:
+      213: 2713932817635174225
+    second: floor_and_stairs_r1_c6
+  - first:
+      213: -1376593807448298608
+    second: floor_and_stairs_r1_c7
+  - first:
+      213: -3013307266090546607
+    second: floor_and_stairs_r1_c8
+  - first:
+      213: -672835132126411531
+    second: floor_and_stairs_r1_c9
+  - first:
+      213: 691145707037559623
+    second: floor_and_stairs_r1_c10
+  - first:
+      213: -2358346223745421181
+    second: floor_and_stairs_r1_c11
+  - first:
+      213: 4329922526940802814
+    second: floor_and_stairs_r1_c13
+  - first:
+      213: -2548530825313051562
+    second: floor_and_stairs_r1_c14
+  - first:
+      213: 2137156760371394002
+    second: floor_and_stairs_r1_c15
+  - first:
+      213: -2421051365396906017
+    second: floor_and_stairs_r1_c16
+  - first:
+      213: -1617180437034635253
+    second: floor_and_stairs_r2_c0
+  - first:
+      213: 1612230123791714683
+    second: floor_and_stairs_r2_c2
+  - first:
+      213: 2645810829706922388
+    second: floor_and_stairs_r2_c3
+  - first:
+      213: -492070258904395933
+    second: floor_and_stairs_r2_c4
+  - first:
+      213: -2801911067745330404
+    second: floor_and_stairs_r2_c6
+  - first:
+      213: -136182328406385386
+    second: floor_and_stairs_r2_c7
+  - first:
+      213: -2380222703320498839
+    second: floor_and_stairs_r2_c8
+  - first:
+      213: 595818117902816040
+    second: floor_and_stairs_r2_c9
+  - first:
+      213: -606225946533538162
+    second: floor_and_stairs_r2_c10
+  - first:
+      213: -571057735241345616
+    second: floor_and_stairs_r2_c11
+  - first:
+      213: 4531637035690759105
+    second: floor_and_stairs_r2_c12
+  - first:
+      213: -4192889864596824058
+    second: floor_and_stairs_r2_c13
+  - first:
+      213: 2054743445184993082
+    second: floor_and_stairs_r2_c14
+  - first:
+      213: 1630364575092159876
+    second: floor_and_stairs_r2_c15
+  - first:
+      213: 950199743379815144
+    second: floor_and_stairs_r2_c16
+  - first:
+      213: -1347442854263728386
+    second: floor_and_stairs_r3_c0
+  - first:
+      213: -519023190737561799
+    second: floor_and_stairs_r3_c1
+  - first:
+      213: 3451920473174685210
+    second: floor_and_stairs_r3_c13
+  - first:
+      213: -3522784805709975184
+    second: floor_and_stairs_r3_c14
+  - first:
+      213: -1613276526699371174
+    second: floor_and_stairs_r3_c15
+  - first:
+      213: -72855131520881811
+    second: floor_and_stairs_r3_c16
+  - first:
+      213: 842192116547725451
+    second: floor_and_stairs_r4_c2
+  - first:
+      213: 2121904153771957653
+    second: floor_and_stairs_r4_c3
+  - first:
+      213: 1072768770432533419
+    second: floor_and_stairs_r4_c4
+  - first:
+      213: 4462997278487671911
+    second: floor_and_stairs_r4_c5
+  - first:
+      213: -3893318384972668546
+    second: floor_and_stairs_r4_c6
+  - first:
+      213: -854457921815774933
+    second: floor_and_stairs_r4_c7
+  - first:
+      213: 3550425640018275003
+    second: floor_and_stairs_r4_c8
+  - first:
+      213: -2232318246126136575
+    second: floor_and_stairs_r4_c9
+  - first:
+      213: -3838690708954270690
+    second: floor_and_stairs_r4_c10
+  - first:
+      213: 123941442520405559
+    second: floor_and_stairs_r4_c13
+  - first:
+      213: 3252282830840415020
+    second: floor_and_stairs_r4_c14
+  - first:
+      213: -1954875678616367719
+    second: floor_and_stairs_r4_c15
+  - first:
+      213: -174424124470826014
+    second: floor_and_stairs_r4_c16
+  - first:
+      213: -2859625245223800919
+    second: floor_and_stairs_r5_c0
+  - first:
+      213: 1522041022277554783
+    second: floor_and_stairs_r5_c1
+  - first:
+      213: -1085334067061212659
+    second: floor_and_stairs_r5_c2
+  - first:
+      213: 1915005692957965430
+    second: floor_and_stairs_r5_c3
+  - first:
+      213: -1100924090388727678
+    second: floor_and_stairs_r5_c4
+  - first:
+      213: 1646235644982819329
+    second: floor_and_stairs_r5_c5
+  - first:
+      213: 4291129070693475070
+    second: floor_and_stairs_r5_c6
+  - first:
+      213: -383058160775661562
+    second: floor_and_stairs_r5_c7
+  - first:
+      213: -308851851390054237
+    second: floor_and_stairs_r5_c8
+  - first:
+      213: 413882539439638415
+    second: floor_and_stairs_r5_c9
+  - first:
+      213: 319203367217732404
+    second: floor_and_stairs_r5_c10
+  - first:
+      213: 1618300306637483232
+    second: floor_and_stairs_r5_c11
+  - first:
+      213: 3227224283137376243
+    second: floor_and_stairs_r5_c13
+  - first:
+      213: -3190299816441422063
+    second: floor_and_stairs_r5_c14
+  - first:
+      213: -1405204071500459696
+    second: floor_and_stairs_r5_c15
+  - first:
+      213: 4303817670375222122
+    second: floor_and_stairs_r5_c16
+  - first:
+      213: -4449234674951167229
+    second: floor_and_stairs_r6_c0
+  - first:
+      213: -3679189436903026988
+    second: floor_and_stairs_r6_c2
+  - first:
+      213: -1632900002038591914
+    second: floor_and_stairs_r6_c3
+  - first:
+      213: 4298521043157328134
+    second: floor_and_stairs_r6_c4
+  - first:
+      213: -3917631826870226411
+    second: floor_and_stairs_r6_c6
+  - first:
+      213: 3015679555276712393
+    second: floor_and_stairs_r6_c7
+  - first:
+      213: 2727279800519679114
+    second: floor_and_stairs_r6_c8
+  - first:
+      213: -1761404048825271936
+    second: floor_and_stairs_r6_c9
+  - first:
+      213: -4203208436238204549
+    second: floor_and_stairs_r6_c10
+  - first:
+      213: -1106996324569226774
+    second: floor_and_stairs_r6_c11
+  - first:
+      213: 129043794763161665
+    second: floor_and_stairs_r6_c12
+  - first:
+      213: -2647891542307791700
+    second: floor_and_stairs_r6_c13
+  - first:
+      213: -1741089775123382780
+    second: floor_and_stairs_r6_c14
+  - first:
+      213: -4071003458407618377
+    second: floor_and_stairs_r6_c15
+  - first:
+      213: -2936993770572646661
+    second: floor_and_stairs_r6_c16
+  - first:
+      213: -1290464506773019954
+    second: floor_and_stairs_r7_c0
+  - first:
+      213: -1965807134002913026
+    second: floor_and_stairs_r7_c1
+  - first:
+      213: 752772004554553426
+    second: floor_and_stairs_r7_c13
+  - first:
+      213: -4455064960019758430
+    second: floor_and_stairs_r7_c14
+  - first:
+      213: 2400965521054297318
+    second: floor_and_stairs_r7_c15
+  - first:
+      213: -4558164439480408243
+    second: floor_and_stairs_r7_c16
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b05b1b2e30a4167acb36b68f35c0673
+      internalID: 280760718129485130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9a784ed699e477793271d646b29f55d
+      internalID: -1043442820145577024
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c4
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b271783ba3049aca259260794a0b390
+      internalID: 3032638430675642020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c5
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b41eee1e22fb44d5bc54406a08cedebd
+      internalID: -2033090928012103256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdd008b1af634a71af90ff6569faee5e
+      internalID: -3412534633192554543
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac049a872b404d7c9a9d7dca0ff554bc
+      internalID: -349071426562595503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e05ad11592384e16ad2dede115a365ab
+      internalID: 3037069410817962150
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c9
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1855602c7f904dd1be5a5db3e12bd117
+      internalID: 1524079704589450363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c10
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fa6d822bca241f9955ef17b4b846573
+      internalID: -4035810620874594469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4838768b35e54992bc17e6c3113b335d
+      internalID: -625452382781603462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c14
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61b07bf3dbcf4814aabe9996f18e99d0
+      internalID: 1769429564646558896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c15
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ef0851e5bc747088292a071b0142635
+      internalID: 2626350148554895615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r0_c16
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 112
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7762e3455ec24665943c37a8b379cbed
+      internalID: -3209317766328200885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a06bba293fa497980ea5f1a794f5d0d
+      internalID: -2300179034858445932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c1
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 345e5643c3e7477caad102c604b40358
+      internalID: 2674367792848574699
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6669eafaab94a0aab7b31cecc3d367e
+      internalID: 2336549442375501251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54244826cbaf487ca811354d20ae2d90
+      internalID: 1033094729821522930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c4
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79f191d7a1a847fa976b0c0b8eb02a1d
+      internalID: -3240553229637822359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c5
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68e0f8f98a5b49bb801196cf82306bf5
+      internalID: 3478050023571889084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e60c39313004b7da3e7035b537c1d10
+      internalID: 2713932817635174225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83c3361938e94fffaa11800f1cf2cab8
+      internalID: -1376593807448298608
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1aac6872cef042378712ba1ef7d5e1a7
+      internalID: -3013307266090546607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c9
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c4d653855584f7b85afa125b7c2178f
+      internalID: -672835132126411531
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c10
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69667df141f444ad86136c274623e3a8
+      internalID: 691145707037559623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c11
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9dc74ea53cb34c44961cc60d28b02179
+      internalID: -2358346223745421181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b20f03692394a8f9c90a6867db1cc7c
+      internalID: 4329922526940802814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c14
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18a112b82c3e499783bfb86568f1ff26
+      internalID: -2548530825313051562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c15
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 343b699bd86b4c139bae49ef06df74be
+      internalID: 2137156760371394002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r1_c16
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 96
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1a7913b354948159647c9c79174de92
+      internalID: -2421051365396906017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e4c438ffa644154a4d8784610dafaf0
+      internalID: -1617180437034635253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b626e0eed421411cb00d001bfa520282
+      internalID: 1612230123791714683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: caafba5f90cb4ab89f9d3bb88458b42a
+      internalID: 2645810829706922388
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c4
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 873ab9fea31e4c99b52c4be55e4f34a1
+      internalID: -492070258904395933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02bfa581c0bc49ac994cb94a2d25ea9b
+      internalID: -2801911067745330404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5de7bf4a7c2844a58a1f07654df39db3
+      internalID: -136182328406385386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa98af76ad2d487ea461e576b187296e
+      internalID: -2380222703320498839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c9
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92529891880b48d1a86036fba7c30d22
+      internalID: 595818117902816040
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c10
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db51098330c7401ba2b175a48cf54dfe
+      internalID: -606225946533538162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c11
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d7393d435274d83bc04f6663f032a03
+      internalID: -571057735241345616
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c12
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be0ce26dc14342d190e111d7f381ec05
+      internalID: 4531637035690759105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdab126f95d24cb084cec7b80317aa8c
+      internalID: -4192889864596824058
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c14
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c76255c6ceb8487397dbb9626d93851f
+      internalID: 2054743445184993082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c15
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9fc57bd7a0d49cd988d9b3b06a75cb4
+      internalID: 1630364575092159876
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r2_c16
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 80
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7d274e8504746a5a1c58be5b4c4f402
+      internalID: 950199743379815144
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r3_c0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 64
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab7297e897bc49799d780404d4d0c086
+      internalID: -1347442854263728386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r3_c1
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 64
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6331fec034d4a20882fdd58dab425c1
+      internalID: -519023190737561799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r3_c13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 64
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f19dba96c404e1fb90e5dfdbb997f8c
+      internalID: 3451920473174685210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r3_c14
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 64
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1ac3665687d42528ec38641be2caa80
+      internalID: -3522784805709975184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r3_c15
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 64
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e887c96195db4d66bd262db948df2158
+      internalID: -1613276526699371174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r3_c16
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 64
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7be4d974ce648649ea5ee6e075debec
+      internalID: -72855131520881811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a417336941034b59a1b0ed2f2941f463
+      internalID: 842192116547725451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71deebbf32b34e3cb3b78eca560830eb
+      internalID: 2121904153771957653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c4
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96b5cc1312dd43a384786e64b5d4d3ed
+      internalID: 1072768770432533419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c5
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 512357e5f2014b3b93dcad479dd389b0
+      internalID: 4462997278487671911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b66ada71efd443a0ab72a7063eef2ce1
+      internalID: -3893318384972668546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6381bf55b4f4094a8c4eaebf6570812
+      internalID: -854457921815774933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b8df66a42894169b443f823580fcdc9
+      internalID: 3550425640018275003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c9
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64f174759fc84d619a9dedd953b8013d
+      internalID: -2232318246126136575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c10
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f243aab49c954467942d151c450e5328
+      internalID: -3838690708954270690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 770f3743040449069c7f9ee33b2915b3
+      internalID: 123941442520405559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c14
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae1cd61915ee40b9a00cbe7019813383
+      internalID: 3252282830840415020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c15
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d148176639d4473e9da2358d87235e08
+      internalID: -1954875678616367719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r4_c16
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 48
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc143856f693437dad7ffd79a503a7c9
+      internalID: -174424124470826014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae85e0743c2741ec9438b53ca7c5011d
+      internalID: -2859625245223800919
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c1
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26374728d74f4b8a8f44a16966532d47
+      internalID: 1522041022277554783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe9f346c6daa40bdafbe1ee2a55fcb20
+      internalID: -1085334067061212659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb9ea53b658f4c329790594e9cfa6303
+      internalID: 1915005692957965430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c4
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd1d1019b00d42639f12844fccc66484
+      internalID: -1100924090388727678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c5
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f46171ec04a4ee38b9257314af22a73
+      internalID: 1646235644982819329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e964ee3791a5476fba53d4693f25972f
+      internalID: 4291129070693475070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8aa875f3dce34dd8b0207e4f623a4c2b
+      internalID: -383058160775661562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 114c8fa37c42497aa34d806619539d9b
+      internalID: -308851851390054237
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c9
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbab13f71fff48b78bb88e789078582a
+      internalID: 413882539439638415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c10
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff40880724c64435aafb86644df1a33a
+      internalID: 319203367217732404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c11
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d054115bfac4ae4b23d0fe9b9134be1
+      internalID: 1618300306637483232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65be8d459589476e89c8dd75b1a27b71
+      internalID: 3227224283137376243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c14
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e249de03bbc4c4dab80b29900b29c0f
+      internalID: -3190299816441422063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c15
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b9fc32e22b74c93a461e352da8d3c6f
+      internalID: -1405204071500459696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r5_c16
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 32
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af9b091ffdf140af8c7cb434dfa09398
+      internalID: 4303817670375222122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f91534201584dd9a0ab20b58e7ddff0
+      internalID: -4449234674951167229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eca25c3ecf784ecda6273f482887bf7b
+      internalID: -3679189436903026988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 842a4d330b264d56be4827450cb3fdfe
+      internalID: -1632900002038591914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c4
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d30fa87d1aa94c57b3b0fc14b462a7d1
+      internalID: 4298521043157328134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebc9674b70214ff79169801e271f436a
+      internalID: -3917631826870226411
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e850fb6c5474efdaacc04cb0d508539
+      internalID: 3015679555276712393
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1a0c7ac3b7a44c09a95b20f60621bd9
+      internalID: 2727279800519679114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c9
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96f4999799434e8b8ea208169da980a6
+      internalID: -1761404048825271936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c10
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: accb4263c4344436b89320fb49c9e532
+      internalID: -4203208436238204549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c11
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c468478efff648e3ad9d2e1c778ca79e
+      internalID: -1106996324569226774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c12
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79c7fcc401f843d9aa74bdb3f3f690cc
+      internalID: 129043794763161665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a9bf11eac42401ba66ff2da02a5d341
+      internalID: -2647891542307791700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c14
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03b33725b3a745b3917b8b920444ce24
+      internalID: -1741089775123382780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c15
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 258fae92dd6a4f849af11434f165740a
+      internalID: -4071003458407618377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r6_c16
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 16
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61a33a9dabd2477e8894df339874c7da
+      internalID: -2936993770572646661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r7_c0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28b6b35dc3824fd7ba5c3a49d9fff2d9
+      internalID: -1290464506773019954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r7_c1
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a77a5bc72ee424f964bc05ef2348b9f
+      internalID: -1965807134002913026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r7_c13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5ff9583c4744764acd5581470efa3b3
+      internalID: 752772004554553426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r7_c14
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0e065f87f6c4d428cf12a629fe01394
+      internalID: -4455064960019758430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r7_c15
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c07a76c63484cb3a9bf20de4df6ee87
+      internalID: 2400965521054297318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: floor_and_stairs_r7_c16
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c4e4a30b97b4e3e8e7f6917c57d08f3
+      internalID: -4558164439480408243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      floor_and_stairs_r0_c2: 280760718129485130
+      floor_and_stairs_r0_c3: -1043442820145577024
+      floor_and_stairs_r0_c4: 3032638430675642020
+      floor_and_stairs_r0_c5: -2033090928012103256
+      floor_and_stairs_r0_c6: -3412534633192554543
+      floor_and_stairs_r0_c7: -349071426562595503
+      floor_and_stairs_r0_c8: 3037069410817962150
+      floor_and_stairs_r0_c9: 1524079704589450363
+      floor_and_stairs_r0_c10: -4035810620874594469
+      floor_and_stairs_r0_c13: -625452382781603462
+      floor_and_stairs_r0_c14: 1769429564646558896
+      floor_and_stairs_r0_c15: 2626350148554895615
+      floor_and_stairs_r0_c16: -3209317766328200885
+      floor_and_stairs_r1_c0: -2300179034858445932
+      floor_and_stairs_r1_c1: 2674367792848574699
+      floor_and_stairs_r1_c2: 2336549442375501251
+      floor_and_stairs_r1_c3: 1033094729821522930
+      floor_and_stairs_r1_c4: -3240553229637822359
+      floor_and_stairs_r1_c5: 3478050023571889084
+      floor_and_stairs_r1_c6: 2713932817635174225
+      floor_and_stairs_r1_c7: -1376593807448298608
+      floor_and_stairs_r1_c8: -3013307266090546607
+      floor_and_stairs_r1_c9: -672835132126411531
+      floor_and_stairs_r1_c10: 691145707037559623
+      floor_and_stairs_r1_c11: -2358346223745421181
+      floor_and_stairs_r1_c13: 4329922526940802814
+      floor_and_stairs_r1_c14: -2548530825313051562
+      floor_and_stairs_r1_c15: 2137156760371394002
+      floor_and_stairs_r1_c16: -2421051365396906017
+      floor_and_stairs_r2_c0: -1617180437034635253
+      floor_and_stairs_r2_c2: 1612230123791714683
+      floor_and_stairs_r2_c3: 2645810829706922388
+      floor_and_stairs_r2_c4: -492070258904395933
+      floor_and_stairs_r2_c6: -2801911067745330404
+      floor_and_stairs_r2_c7: -136182328406385386
+      floor_and_stairs_r2_c8: -2380222703320498839
+      floor_and_stairs_r2_c9: 595818117902816040
+      floor_and_stairs_r2_c10: -606225946533538162
+      floor_and_stairs_r2_c11: -571057735241345616
+      floor_and_stairs_r2_c12: 4531637035690759105
+      floor_and_stairs_r2_c13: -4192889864596824058
+      floor_and_stairs_r2_c14: 2054743445184993082
+      floor_and_stairs_r2_c15: 1630364575092159876
+      floor_and_stairs_r2_c16: 950199743379815144
+      floor_and_stairs_r3_c0: -1347442854263728386
+      floor_and_stairs_r3_c1: -519023190737561799
+      floor_and_stairs_r3_c13: 3451920473174685210
+      floor_and_stairs_r3_c14: -3522784805709975184
+      floor_and_stairs_r3_c15: -1613276526699371174
+      floor_and_stairs_r3_c16: -72855131520881811
+      floor_and_stairs_r4_c2: 842192116547725451
+      floor_and_stairs_r4_c3: 2121904153771957653
+      floor_and_stairs_r4_c4: 1072768770432533419
+      floor_and_stairs_r4_c5: 4462997278487671911
+      floor_and_stairs_r4_c6: -3893318384972668546
+      floor_and_stairs_r4_c7: -854457921815774933
+      floor_and_stairs_r4_c8: 3550425640018275003
+      floor_and_stairs_r4_c9: -2232318246126136575
+      floor_and_stairs_r4_c10: -3838690708954270690
+      floor_and_stairs_r4_c13: 123941442520405559
+      floor_and_stairs_r4_c14: 3252282830840415020
+      floor_and_stairs_r4_c15: -1954875678616367719
+      floor_and_stairs_r4_c16: -174424124470826014
+      floor_and_stairs_r5_c0: -2859625245223800919
+      floor_and_stairs_r5_c1: 1522041022277554783
+      floor_and_stairs_r5_c2: -1085334067061212659
+      floor_and_stairs_r5_c3: 1915005692957965430
+      floor_and_stairs_r5_c4: -1100924090388727678
+      floor_and_stairs_r5_c5: 1646235644982819329
+      floor_and_stairs_r5_c6: 4291129070693475070
+      floor_and_stairs_r5_c7: -383058160775661562
+      floor_and_stairs_r5_c8: -308851851390054237
+      floor_and_stairs_r5_c9: 413882539439638415
+      floor_and_stairs_r5_c10: 319203367217732404
+      floor_and_stairs_r5_c11: 1618300306637483232
+      floor_and_stairs_r5_c13: 3227224283137376243
+      floor_and_stairs_r5_c14: -3190299816441422063
+      floor_and_stairs_r5_c15: -1405204071500459696
+      floor_and_stairs_r5_c16: 4303817670375222122
+      floor_and_stairs_r6_c0: -4449234674951167229
+      floor_and_stairs_r6_c2: -3679189436903026988
+      floor_and_stairs_r6_c3: -1632900002038591914
+      floor_and_stairs_r6_c4: 4298521043157328134
+      floor_and_stairs_r6_c6: -3917631826870226411
+      floor_and_stairs_r6_c7: 3015679555276712393
+      floor_and_stairs_r6_c8: 2727279800519679114
+      floor_and_stairs_r6_c9: -1761404048825271936
+      floor_and_stairs_r6_c10: -4203208436238204549
+      floor_and_stairs_r6_c11: -1106996324569226774
+      floor_and_stairs_r6_c12: 129043794763161665
+      floor_and_stairs_r6_c13: -2647891542307791700
+      floor_and_stairs_r6_c14: -1741089775123382780
+      floor_and_stairs_r6_c15: -4071003458407618377
+      floor_and_stairs_r6_c16: -2936993770572646661
+      floor_and_stairs_r7_c0: -1290464506773019954
+      floor_and_stairs_r7_c1: -1965807134002913026
+      floor_and_stairs_r7_c13: 752772004554553426
+      floor_and_stairs_r7_c14: -4455064960019758430
+      floor_and_stairs_r7_c15: 2400965521054297318
+      floor_and_stairs_r7_c16: -4558164439480408243
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

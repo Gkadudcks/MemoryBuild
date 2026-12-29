@@ -18,10 +18,6 @@ namespace MemoryLabyrinth.Play
         public Color bodyColor = new Color(0.95f, 0.82f, 0.35f);
         public Color outlineColor = new Color(0.15f, 0.1f, 0.05f);
         public int sortingOrder = 20;
-        /// <summary>오브젝트 타이머 (가시·포탑). 플레이어 움직임과 상관없이 실제 시간(초)으로 돈다.</summary>
-        public ObjectTimers timers = new ObjectTimers();
-        /// <summary>플레이 시작부터 흐른 시간 (초). 오브젝트 상태는 이것만 보고 정해진다.</summary>
-        public float WorldTime { get; private set; }
 
         public Vector2Int Cell { get; private set; }
         public Dir Facing { get; private set; } = Dir.South;
@@ -35,16 +31,20 @@ namespace MemoryLabyrinth.Play
         public event Action<Core.GameState> StateChanged;
         /// <summary>가시·레이저에 맞음. 잠시 뒤 시작 칸에서 다시 시작한다.</summary>
         public event Action Died;
+        /// <summary>죽은 뒤 시작 지점에서 다시 시작함.</summary>
+        public event Action Respawned;
         /// <summary>막혔을 때 이유 (출구 잠김, 철창, 일방통행).</summary>
         public event Action<string> BlockedReason;
 
         /// <summary>오브젝트가 있는 맵이면 AI와 같은 진짜 규칙(TrueRules)으로 움직인다.</summary>
         public Core.GridMap Rules { get; private set; }
         public Core.GameState State { get; private set; }
+        [Tooltip("막힌 쪽(벽·철창·일방통행 반대)으로 움직이면 제자리에서 1턴이 지나가게.\n" +
+                 "기본은 꺼짐: 제자리 움직임(대기)은 없다. 가시·포탑은 3턴(홀수) 주기라 왔다 갔다 걸어서 타이밍을 맞출 수 있다 (AI 엔진 규칙과 같음)")]
+        public bool bumpPassesTurn = false;
         public bool Dead { get; private set; }
         float deadTimer;
-        bool lastSpikeUp;
-        int lastLaserTurns = -1;
+
 
         MapData map;
         Func<Vector2Int, Vector3> toWorld;
@@ -64,8 +64,6 @@ namespace MemoryLabyrinth.Play
             ReachedGoal = false;
             moving = false;
             Dead = false;
-            WorldTime = 0f;
-            lastLaserTurns = -1;
             Rules = null;
             if (m.Objects.Count > 0)
             {
@@ -74,7 +72,6 @@ namespace MemoryLabyrinth.Play
             }
             if (Rules != null) State = Core.GameState.Initial(Rules);
             StateChanged?.Invoke(State);
-            NotifyObjects(true);
             transform.position = toWorld(Cell) + StandOffset;
             BuildVisual();
             UpdateFacingMark();
@@ -84,14 +81,6 @@ namespace MemoryLabyrinth.Play
         void Update()
         {
             if (map == null) return;
-
-            // 세상 시계: 플레이어가 뭘 하든 계속 흐른다
-            if (Rules != null)
-            {
-                WorldTime += Time.deltaTime;
-                NotifyObjects(false);
-                if (!Dead && !ReachedGoal && InDanger(Cell)) Die();
-            }
 
             if (moving)
             {
@@ -118,34 +107,8 @@ namespace MemoryLabyrinth.Play
             if (want.HasValue) TryMove(want.Value);
         }
 
-        // ───────────── 오브젝트 타이머 (오브젝트가 있는 맵) ─────────────
-        // 플레이어는 자기 속도(moveTime)로 자유롭게 움직이고, 가시·포탑은 실제 시간으로 돈다.
-        // 칸에 들어가는 순간과 서 있는 동안 계속: 올라온 가시·빛줄기에 닿으면 죽는다.
-
-        /// <summary>오브젝트 상태(가시 올라옴, 포탑 회전 수)가 바뀌었으면 알린다. 그림은 이 이벤트로 갱신.</summary>
-        public event Action<float> TimeChanged;
-
-        void NotifyObjects(bool force)
-        {
-            if (Rules == null) return;
-            bool up = timers.SpikeUp(WorldTime);
-            int turns = timers.LaserTurns(WorldTime);  // (대표값: 바뀐 것만 알리는 용도)
-            if (force || up != lastSpikeUp || turns != lastLaserTurns)
-            {
-                lastSpikeUp = up;
-                lastLaserTurns = turns;
-            }
-            TimeChanged?.Invoke(WorldTime); // 회전 예고 깜빡임 등은 매 프레임 필요
-        }
-
-        /// <summary>지금 시각에 c 칸이 위험한지: 올라온 가시(줄마다 박자 다름), 포탑 빛줄기(포탑마다 박자 다름).</summary>
-        bool InDanger(Vector2Int c)
-        {
-            if (Rules == null) return false;
-            var o = map.ObjectAt(c);
-            if (o.HasValue && o.Value.Kind == MapObjectKind.Spike && timers.SpikeUp(WorldTime, o.Value.Param)) return true;
-            return timers.InBeam(map, c, WorldTime);
-        }
+        // ───────────── 오브젝트 턴 (오브젝트가 있는 맵) ─────────────
+        // 한 칸 움직일 때마다 1턴. 막힘·죽음·레버·조각은 모두 AI 엔진 규칙(TrueRules) 그대로. 대기 없음.
 
         void Die()
         {
@@ -163,15 +126,25 @@ namespace MemoryLabyrinth.Play
             Core.Outcome outcome = Core.Outcome.Moved;
             if (Rules != null)
             {
-                // 막힘(벽·철창·일방통행·잠긴 출구)과 레버·조각은 엔진 규칙 그대로. 위험은 타이머로 따로 본다.
+                // 막힘(벽·철창·일방통행·잠긴 출구), 죽음(올라온 가시·빛줄기), 레버·조각 모두 엔진 규칙 그대로
                 outcome = Core.TrueRules.Step(Rules, State, ToCore(d), out var next);
                 if (outcome == Core.Outcome.Blocked)
                 {
                     BlockedReason?.Invoke(WhyBlocked(Cell + d.Offset()));
-                    return false;
+                    if (!bumpPassesTurn) return false;
+                    // 막힌 쪽으로 움직이면 제자리에서 1턴 (원래 기획: "벽으로 이동하면 제자리에서 턴만 소모").
+                    // 가시 앞에서 벽 쪽을 눌러 타이밍을 맞출 수 있다. 서 있는 칸에 가시가 올라오거나 빛줄기가 닿으면 죽음.
+                    int t = (State.T + 1) % Core.GameState.Cycle;
+                    State = new Core.GameState(State.Pos, t, State.Fragments, State.Levers);
+                    Steps++;
+                    StateChanged?.Invoke(State);
+                    // 키를 누르고 있어도 한 칸 걷는 시간마다 한 턴씩만 지나가게
+                    moving = true; moveT = 0f; moveFrom = moveTo = transform.position;
+                    var tile = Rules[State.Pos];
+                    if ((tile.Type == Core.CellType.Spike && Core.Motion.SpikeUp(t)) || Rules.IsLit(State.Pos, t)) Die();
+                    return true;
                 }
                 State = next;
-                outcome = Core.Outcome.Moved;
             }
             else if (!map.CanMove(Cell, d)) return false;
 
@@ -183,7 +156,7 @@ namespace MemoryLabyrinth.Play
             moving = true;
             CellChanged?.Invoke(Cell);
             if (Rules != null) StateChanged?.Invoke(State);
-            if (Rules != null && InDanger(Cell)) { Die(); return true; }
+            if (outcome == Core.Outcome.Died) { Die(); return true; }
             if (Cell == map.Goal && !ReachedGoal)
             {
                 ReachedGoal = true;
@@ -201,6 +174,7 @@ namespace MemoryLabyrinth.Play
             if (Rules != null) State = Core.GameState.Initial(Rules);
             CellChanged?.Invoke(Cell);
             StateChanged?.Invoke(State);
+            Respawned?.Invoke();
         }
 
         string WhyBlocked(Vector2Int c)

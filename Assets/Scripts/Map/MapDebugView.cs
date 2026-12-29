@@ -55,8 +55,8 @@ namespace MemoryLabyrinth.Map
 
         [Header("플레이 테스트 (P 키)")]
         public bool playMode = false;
-        [Tooltip("오브젝트 타이머: 가시·포탑은 플레이어 움직임과 상관없이 이 시간(초)대로 돈다")]
-        public ObjectTimers objectTimers = new ObjectTimers();
+        [Tooltip("맵 보기(플레이 아님)에서 가시·포탑을 미리 보여줄 때 한 턴 간격 (초). 플레이 중에는 한 칸 = 1턴")]
+        [Range(0.2f, 2f)] public float previewTurnSeconds = 0.6f;
         [Tooltip("방 안: 방(벽 포함) 둘레에 남길 여백 (칸)")]
         public float playRoomMargin = 1f;
         [Tooltip("복도: 화면 세로에 보이는 칸 수")]
@@ -97,7 +97,7 @@ namespace MemoryLabyrinth.Map
         public bool validateWithAI = true;
 
         /// <summary>스테이지 표 기본값이 바뀔 때마다 올린다. 씬에 저장된 값이 이보다 옛날이면 자동으로 기본값으로 되돌린다.</summary>
-        const int StagesVersion = 13;
+        const int StagesVersion = 17;
         [SerializeField, HideInInspector] int stagesVersion;
 
         void Start()
@@ -135,7 +135,8 @@ namespace MemoryLabyrinth.Map
             if (kb.vKey.wasPressedThisFrame && playMode) { useVisionFog = !useVisionFog; if (fog != null) fog.gameObject.SetActive(useVisionFog); }
             UpdateCameraControls(kb);
             if (playMode) UpdatePlayCamera();
-            else if (objectView != null && map != null) objectView.ApplyTime(Time.time, objectTimers); // 맵 보기에서도 가시·포탑이 돈다
+            else if (objectView != null && map != null) // 맵 보기에서도 턴을 자동으로 넘기며 가시·포탑을 보여줌
+                objectView.ApplyTurn(Mathf.FloorToInt(Time.time / previewTurnSeconds) % 12);
 
             Key[] digitKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
             for (int i = 0; i < digitKeys.Length && i < stages.Count; i++)
@@ -203,7 +204,6 @@ namespace MemoryLabyrinth.Map
             fog.gameObject.SetActive(useVisionFog);
 
             player = new GameObject("Player (임시)").AddComponent<GridPlayer>();
-            player.timers = objectTimers;
             player.transform.SetParent(transform, false);
             player.CellChanged += c =>
             {
@@ -213,13 +213,14 @@ namespace MemoryLabyrinth.Map
             player.GoalReached += () => playMessage = $"GOAL!  steps {player.Steps}  (shortest {map.ShortestPath})   R: new map";
             player.StateChanged += st =>
             {
-                if (objectView != null) objectView.ApplyState(st.Levers, st.Fragments);
-            };
-            player.TimeChanged += t =>
-            {
-                if (objectView != null) objectView.ApplyTime(t, objectTimers);
+                if (objectView == null) return;
+                objectView.ApplyState(st.Levers, st.Fragments);
+                // 화면에는 "지금 한 칸 움직이면 도착하는 턴(T+1)"의 상태를 보여준다.
+                // 엔진은 도착한 턴의 가시·빛줄기로 죽음을 판정하므로, 가시가 내려가 보일 때 들어가면 안전하다.
+                objectView.ApplyTurn((st.T + 1) % 12, player.Cell);
             };
             player.Died += () => playMessage = "죽었다! 시작 지점에서 다시...";
+            player.Respawned += () => playMessage = "";
             player.BlockedReason += why => { if (!string.IsNullOrEmpty(why)) playMessage = why; };
             playMessage = "";
             player.Init(map, CellCenter);
@@ -570,7 +571,7 @@ namespace MemoryLabyrinth.Map
             {
                 if (player != null)
                     GUI.Label(new UnityEngine.Rect(12, 96, 900, 30), $"PLAY  vision {visionSize}x{visionSize}  steps {player.Steps}" +
-                        (player.Rules != null ? $"  time {player.WorldTime:0.0}s  fragments {Bits(player.State.Fragments)}/{player.Rules.Fragments.Count}" : "") +
+                        (player.Rules != null ? $"  turn {player.State.T}  fragments {Bits(player.State.Fragments)}/{player.Rules.Fragments.Count}" : "") +
                         $"   {playMessage}", style);
                 GUI.Label(new UnityEngine.Rect(12, Screen.height - 34, 1200, 30),
                     "PLAY  WASD/Arrows: move  [ ]: vision size  V: vision on/off  R: new map  P: back to map view", style);
